@@ -3,3 +3,12 @@ docs/adr/
 docs/interni/
 docs/design/zrusene/
 CLAUDE.md
+
+# Build
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/

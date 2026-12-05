@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An EQ curve with three band handles. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M30,60 C38,60 40,44 48,44 C56,44 56,62 62,62 C68,62 70,50 78,50"
+        android:strokeWidth="4"
+        android:strokeColor="#00AA00"
+        android:strokeLineCap="round" />
+    <path android:fillColor="#00AA00" android:pathData="M48,44m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#B8F5B8" android:pathData="M62,62m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+</vector>

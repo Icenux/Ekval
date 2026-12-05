@@ -1,0 +1,26 @@
+# Compose code uses PascalCase @Composable functions and many parameters by design.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ["Composable"]
+  TopLevelPropertyNaming:
+    constantPattern: "[A-Z][A-Za-z0-9_]*"
+complexity:
+  LongParameterList:
+    ignoreAnnotated: ["Composable"]
+    ignoreDefaultParameters: true
+  LongMethod:
+    ignoreAnnotated: ["Composable"]
+  TooManyFunctions:
+    thresholdInFiles: 25
+    thresholdInClasses: 25
+    thresholdInInterfaces: 25
+    thresholdInObjects: 25
+style:
+  MagicNumber:
+    ignoreAnnotated: ["Composable", "Preview"]
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  UnusedPrivateMember:
+    ignoreAnnotated: ["Preview"]
+  ReturnCount:
+    max: 4

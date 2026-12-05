@@ -8,6 +8,7 @@ complexity:
   LongParameterList:
     ignoreAnnotated: ["Composable"]
     ignoreDefaultParameters: true
+    constructorThreshold: 10
   LongMethod:
     ignoreAnnotated: ["Composable"]
   TooManyFunctions:
@@ -18,6 +19,8 @@ complexity:
 style:
   MagicNumber:
     ignoreAnnotated: ["Composable", "Preview"]
+    # Small integers of textbook formulas (filter coefficients, cubic interpolation).
+    ignoreNumbers: ["-2", "-1", "0", "1", "2", "3"]
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
   UnusedPrivateMember:

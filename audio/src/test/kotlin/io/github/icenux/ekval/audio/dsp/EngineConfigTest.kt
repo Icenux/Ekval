@@ -110,18 +110,6 @@ class EngineConfigTest {
     }
 
     @Test
-    fun switchedOffEngineIsTransparentButKeepsItsShape() {
-        val profile = Profile(postEq = PostEq(left = listOf(EqNode(1000.0, 6.0))), balance = 1.0)
-        val on = composeEngineConfig(profile, spec)
-        val off = composeEngineConfig(profile, spec, enabled = false)
-        assertEquals(on.bandCount, off.bandCount)
-        assertArrayEquals(on.cutoffsHz, off.cutoffsHz, 0f)
-        assertArrayEquals(floatArrayOf(0f, 0f), off.inputGainDb, 0f)
-        off.postEqDb.forEach { channel -> channel.forEach { assertEquals(0f, it, 0f) } }
-        assertFalse(off.limiter.enabled)
-    }
-
-    @Test
     fun limiterSettingsAreCarriedOver() {
         val config = composeEngineConfig(Profile(limiter = Limiter(false, -3.0, 2.0, 80.0)), spec)
         assertFalse(config.limiter.enabled)

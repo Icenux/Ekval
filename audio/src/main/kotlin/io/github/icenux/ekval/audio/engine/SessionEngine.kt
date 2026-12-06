@@ -1,0 +1,99 @@
+package io.github.icenux.ekval.audio.engine
+
+import io.github.icenux.ekval.audio.dsp.CHANNEL_COUNT
+import io.github.icenux.ekval.audio.dsp.EngineConfig
+import io.github.icenux.ekval.audio.dsp.LimiterConfig
+
+/**
+ * Keeps one effect instance in step with the wanted configuration and sends the platform only
+ * what changed: setting a band is a call across processes, and there are hundreds of bands.
+ */
+internal class SessionEngine(
+    private val session: Int,
+    private val factory: EngineEffectFactory,
+    private val onLost: () -> Unit
+) {
+    private var effect: EngineEffect? = null
+    private var shape: EffectShape? = null
+    private var inputGain = FloatArray(0)
+    private var cutoffs = FloatArray(0)
+    private var gains: Map<EqStage, Array<FloatArray>> = emptyMap()
+    private var limiter: LimiterConfig? = null
+    private var enabled: Boolean? = null
+
+    val isAttached: Boolean get() = effect != null
+
+    /** Brings the effect to [config]; throws when the platform refuses and leaves it detached. */
+    fun apply(config: EngineConfig, active: Boolean) {
+        val wanted = EffectShape(config.frameDurationMs, config.bandCount)
+        if (effect != null && shape != wanted) release()
+        val current = effect ?: create(wanted)
+        try {
+            if (active) {
+                push(current, config)
+            }
+            if (enabled != active) {
+                current.setEnabled(active)
+                enabled = active
+            }
+        } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+            release()
+            throw e
+        }
+    }
+
+    private fun create(wanted: EffectShape): EngineEffect {
+        val created = factory.create(session, wanted)
+        created.setOnLost(onLost)
+        effect = created
+        shape = wanted
+        inputGain = FloatArray(CHANNEL_COUNT) { Float.NaN }
+        cutoffs = FloatArray(wanted.bandCount) { Float.NaN }
+        gains = EqStage.entries.associateWith { Array(CHANNEL_COUNT) { FloatArray(wanted.bandCount) { Float.NaN } } }
+        limiter = null
+        enabled = null
+        return created
+    }
+
+    private fun push(target: EngineEffect, config: EngineConfig) {
+        for (channel in 0 until CHANNEL_COUNT) {
+            if (inputGain[channel] != config.inputGainDb[channel]) {
+                target.setInputGain(channel, config.inputGainDb[channel])
+                inputGain[channel] = config.inputGainDb[channel]
+            }
+        }
+        pushStage(target, EqStage.PRE, config.cutoffsHz, config.preEqDb)
+        pushStage(target, EqStage.POST, config.cutoffsHz, config.postEqDb)
+        cutoffs = config.cutoffsHz.copyOf()
+        if (limiter != config.limiter) {
+            target.setLimiter(config.limiter)
+            limiter = config.limiter
+        }
+    }
+
+    private fun pushStage(target: EngineEffect, stage: EqStage, wantedCutoffs: FloatArray, wanted: Array<FloatArray>) {
+        val sent = gains.getValue(stage)
+        for (channel in 0 until CHANNEL_COUNT) {
+            for (band in wantedCutoffs.indices) {
+                val gain = wanted[channel][band]
+                if (sent[channel][band] != gain || cutoffs[band] != wantedCutoffs[band]) {
+                    target.setEqBand(stage, channel, band, wantedCutoffs[band], gain)
+                    sent[channel][band] = gain
+                }
+            }
+        }
+    }
+
+    fun release() {
+        val current = effect ?: return
+        effect = null
+        shape = null
+        enabled = null
+        try {
+            current.setOnLost(null)
+            current.release()
+        } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: RuntimeException) {
+            // The effect is already gone; there is nothing left to release.
+        }
+    }
+}

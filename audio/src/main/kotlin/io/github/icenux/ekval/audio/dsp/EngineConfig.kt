@@ -81,28 +81,10 @@ fun balanceDb(balance: Double): DoubleArray {
  * Turns a profile into effect parameters.
  *
  * [extraPostEq] is the sum of the effects that share the post-EQ stage with the user's EQ.
- * With the effect switched off ([enabled] false) everything is flat, so the same effect instance
- * can stay attached and simply pass audio through.
  */
-fun composeEngineConfig(
-    profile: Profile,
-    spec: EngineSpec,
-    enabled: Boolean = true,
-    extraPostEq: Response = Response.Flat
-): EngineConfig {
+fun composeEngineConfig(profile: Profile, spec: EngineSpec, extraPostEq: Response = Response.Flat): EngineConfig {
     val layout = spec.layout
     val cutoffs = FloatArray(layout.bandCount) { layout.cutoffHz(it) }
-    if (!enabled) {
-        return EngineConfig(
-            frameDurationMs = spec.frameDurationMs,
-            cutoffsHz = cutoffs,
-            inputGainDb = FloatArray(CHANNEL_COUNT),
-            preEqDb = Array(CHANNEL_COUNT) { FloatArray(layout.bandCount) },
-            postEqDb = Array(CHANNEL_COUNT) { FloatArray(layout.bandCount) },
-            limiter = LimiterConfig(false, 0f, 1f, 1f),
-            attenuationDb = 0.0
-        )
-    }
     val pre = layout.sample(correctionCurve(profile.correction))
     val post = Channel.entries.map { channel ->
         layout.sample(nodeCurve(profile.postEq.nodesFor(channel)) + extraPostEq)

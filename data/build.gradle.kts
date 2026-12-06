@@ -21,7 +21,8 @@ android {
 
 dependencies {
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.kotlinx.serialization.json)
+    api(libs.kotlinx.serialization.json)
+    api(libs.androidx.datastore)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

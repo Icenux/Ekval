@@ -1,0 +1,69 @@
+package io.github.icenux.ekval.audio.output
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import io.github.icenux.ekval.data.model.OutputType
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Follows which kind of output currently plays media. Needs no permission. */
+class OutputMonitor(context: Context) {
+    private val audioManager = context.getSystemService(AudioManager::class.java)
+    private val handler = Handler(Looper.getMainLooper())
+    private val media = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
+
+    private val mutableOutput = MutableStateFlow(current())
+    val output: StateFlow<OutputType> = mutableOutput.asStateFlow()
+
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refreshSoon()
+
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = refreshSoon()
+    }
+    private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<android.media.AudioPlaybackConfiguration>?) =
+            refresh()
+    }
+
+    /** The sample rate of the output mix, which is what the effect runs at. */
+    val sampleRate: Int
+        get() = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull() ?: DEFAULT_SAMPLE_RATE
+
+    fun start() {
+        audioManager.registerAudioDeviceCallback(deviceCallback, handler)
+        audioManager.registerAudioPlaybackCallback(playbackCallback, handler)
+        refresh()
+    }
+
+    fun stop() {
+        audioManager.unregisterAudioDeviceCallback(deviceCallback)
+        audioManager.unregisterAudioPlaybackCallback(playbackCallback)
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    fun refresh() {
+        mutableOutput.value = current()
+    }
+
+    /** Routing settles a moment after a device appears or disappears, so look twice. */
+    private fun refreshSoon() {
+        refresh()
+        handler.postDelayed(::refresh, ROUTING_SETTLE_MS)
+    }
+
+    private fun current(): OutputType = outputTypeOf(audioManager.getAudioDevicesForAttributes(media).map { it.type })
+
+    private companion object {
+        const val DEFAULT_SAMPLE_RATE = 48_000
+        const val ROUTING_SETTLE_MS = 1_000L
+    }
+}

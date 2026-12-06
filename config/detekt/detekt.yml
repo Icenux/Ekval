@@ -21,9 +21,12 @@ style:
     ignoreAnnotated: ["Composable", "Preview"]
     # Small integers of textbook formulas (filter coefficients, cubic interpolation).
     ignoreNumbers: ["-2", "-1", "0", "1", "2", "3"]
+    ignoreEnums: true
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
   UnusedPrivateMember:
     ignoreAnnotated: ["Preview"]
   ReturnCount:
+    max: 4
+  ThrowsCount:
     max: 4

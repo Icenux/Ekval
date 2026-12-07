@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="placeholder_message">Ekval se teprve staví.</string>
+    <string name="notification_channel_service">Služba ekvalizéru</string>
+    <string name="notification_channel_service_description">Zobrazuje se, dokud Ekval drží efekt zapnutý.</string>
+    <string name="notification_service_title">Ekval je zapnutý</string>
+    <string name="notification_service_text">Výstup: %1$s</string>
+    <string name="notification_action_turn_off">Vypnout</string>
+    <string name="output_speaker">Reproduktor</string>
+    <string name="output_wired">Kabel</string>
+    <string name="main_switch">Efekt</string>
+    <plurals name="engine_sessions">
+        <item quantity="one">Navázáno na %1$d přehrávání</item>
+        <item quantity="few">Navázáno na %1$d přehrávání</item>
+        <item quantity="many">Navázáno na %1$d přehrávání</item>
+        <item quantity="other">Navázáno na %1$d přehrávání</item>
+    </plurals>
+    <string name="engine_off">Efekt je vypnutý.</string>
+    <string name="engine_waiting">Čeká se, až nějaká aplikace začne hrát.</string>
+    <string name="engine_failed">Efekt se nepodařilo navázat. Zvuk hraje bez úprav.</string>
 </resources>

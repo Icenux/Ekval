@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Ekval</string>
-    <string name="placeholder_message">Ekval is under construction.</string>
+    <string name="notification_channel_service">Equalizer service</string>
+    <string name="notification_channel_service_description">Shown while Ekval keeps the effect on.</string>
+    <string name="notification_service_title">Ekval is on</string>
+    <string name="notification_service_text">Output: %1$s</string>
+    <string name="notification_action_turn_off">Turn off</string>
+    <string name="output_speaker">Speaker</string>
+    <string name="output_wired">Wired</string>
+    <string name="output_usb" translatable="false">USB</string>
+    <string name="output_bluetooth" translatable="false">Bluetooth</string>
+    <string name="main_switch">Effect</string>
+    <plurals name="engine_sessions">
+        <item quantity="one">Attached to %1$d playback session</item>
+        <item quantity="other">Attached to %1$d playback sessions</item>
+    </plurals>
+    <string name="engine_off">The effect is off.</string>
+    <string name="engine_waiting">Waiting for an app to start playing.</string>
+    <string name="engine_failed">The effect could not be attached. The sound plays unchanged.</string>
 </resources>

@@ -1,10 +1,12 @@
 package io.github.icenux.ekval.audio
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.audiofx.AudioEffect
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,7 +41,9 @@ import org.junit.runner.RunWith
  * every tone is printed to logcat under the tag `EkvalProbe`.
  *
  * Instrumentation arguments: `frameMs` selects the frame duration (default 40) and `curve` is
- * `flat` or `eq` (default).
+ * `flat`, `eq` (default) or `external`. With `external` the test creates no effect itself: it
+ * announces its audio session the way a music player does and leaves the effect to the
+ * installed app, which checks the whole path from another app's playback to the output.
  */
 @RunWith(AndroidJUnit4::class)
 class ResponseSignalTest {
@@ -68,25 +72,47 @@ class ResponseSignalTest {
             Log.i(TAG, "expect $tone ${config.postEqDb[0][layout.bandAt(tone)]}")
         }
 
+        val arguments = InstrumentationRegistry.getArguments()
+        if (arguments.getString("curve") == "external") {
+            playAnnounced(track, sampleRate, session, tones)
+            return
+        }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val backend = EffectBackend(DynamicsProcessingEffect.Factory, scope)
         backend.setSessions(setOf(session))
-        val arguments = InstrumentationRegistry.getArguments()
-        val played = if (arguments.getString("curve") == "flat") flat else config
-        backend.update(played, active = true)
+        backend.update(if (arguments.getString("curve") == "flat") flat else config, active = true)
         waitUntil { backend.state.value.sessions[session] == SessionStatus.ATTACHED }
         try {
-            track.play()
-            write(track, sampleRate, LEAD_IN_SECONDS, null)
-            write(track, sampleRate, TONE_SECONDS, tones)
-            write(track, sampleRate, 1.0, null)
-            track.stop()
+            playSignal(track, sampleRate, tones)
         } finally {
             backend.release()
             waitUntil { backend.state.value.sessions.isEmpty() }
             scope.cancel()
             track.release()
         }
+    }
+
+    private fun playAnnounced(track: AudioTrack, sampleRate: Int, session: Int, tones: DoubleArray) {
+        fun announce(action: String) = context.sendBroadcast(
+            Intent(action)
+                .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, session)
+                .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+        )
+        announce(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+        try {
+            playSignal(track, sampleRate, tones)
+        } finally {
+            announce(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
+            track.release()
+        }
+    }
+
+    private fun playSignal(track: AudioTrack, sampleRate: Int, tones: DoubleArray) {
+        track.play()
+        write(track, sampleRate, LEAD_IN_SECONDS, null)
+        write(track, sampleRate, TONE_SECONDS, tones)
+        write(track, sampleRate, 1.0, null)
+        track.stop()
     }
 
     private fun createTrack(sampleRate: Int, session: Int): AudioTrack = AudioTrack.Builder()

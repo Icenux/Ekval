@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="placeholder_message">Ekval befindet sich noch im Aufbau.</string>
+    <string name="notification_channel_service">Equalizer-Dienst</string>
+    <string name="notification_channel_service_description">Wird angezeigt, solange Ekval den Effekt aktiv hält.</string>
+    <string name="notification_service_title">Ekval ist an</string>
+    <string name="notification_service_text">Ausgabe: %1$s</string>
+    <string name="notification_action_turn_off">Ausschalten</string>
+    <string name="output_speaker">Lautsprecher</string>
+    <string name="output_wired">Kabel</string>
+    <string name="main_switch">Effekt</string>
+    <plurals name="engine_sessions">
+        <item quantity="one">Mit %1$d Wiedergabe verbunden</item>
+        <item quantity="other">Mit %1$d Wiedergaben verbunden</item>
+    </plurals>
+    <string name="engine_off">Der Effekt ist aus.</string>
+    <string name="engine_waiting">Wartet, bis eine App etwas abspielt.</string>
+    <string name="engine_failed">Der Effekt konnte nicht verbunden werden. Der Ton bleibt unverändert.</string>
 </resources>

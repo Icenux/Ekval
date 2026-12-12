@@ -61,6 +61,7 @@ import io.github.icenux.ekval.ui.components.CardShape
 import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.formatDb
+import io.github.icenux.ekval.ui.theme.LocalPreEqColors
 import java.util.Locale
 
 @Composable
@@ -282,7 +283,7 @@ private fun GraphCard(model: GraphModel, editable: Boolean, onSelect: (Int) -> U
             model = model,
             colors = GraphColors(
                 result = colors.primary,
-                correction = colors.secondary,
+                correction = LocalPreEqColors.current.color,
                 node = colors.primary,
                 selectedHalo = colors.primary.copy(alpha = 0.25f),
                 grid = colors.outlineVariant,

@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -86,7 +86,8 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenService: () -> Unit) {
         )
         SectionHeading(stringResource(R.string.settings_appearance))
         Row(
-            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            // On a tablet four stretched cards would be huge; they keep a phone-like width.
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             for (theme in selectableThemes) {
@@ -139,7 +140,7 @@ private fun ThemeCard(palette: Palette, label: String, selected: Boolean, onClic
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.95f)
+                .height(112.dp)
                 .clip(shape)
                 .background(palette.background.asColor())
                 .border(

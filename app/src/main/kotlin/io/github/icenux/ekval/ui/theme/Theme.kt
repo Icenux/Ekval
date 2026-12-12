@@ -7,6 +7,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -36,14 +38,17 @@ private fun Palette.toColorScheme(): ColorScheme {
         primaryContainer = color(primaryContainer),
         onPrimaryContainer = color(onPrimaryContainer),
         inversePrimary = color(primaryContainer),
-        secondary = color(secondary),
-        onSecondary = color(onSecondary),
-        secondaryContainer = color(secondaryContainer),
-        onSecondaryContainer = color(onSecondaryContainer),
-        tertiary = color(secondary),
-        onTertiary = color(onSecondary),
-        tertiaryContainer = color(secondaryContainer),
-        onTertiaryContainer = color(onSecondaryContainer),
+        // Material components use the secondary roles for generic accents (navigation indicator,
+        // segmented and tonal buttons). In Ekval those belong to the accent; the secondary
+        // palette colour is reserved for the pre-EQ and reaches it through LocalPreEqColors.
+        secondary = color(primary),
+        onSecondary = color(onPrimary),
+        secondaryContainer = color(primaryContainer),
+        onSecondaryContainer = color(onPrimaryContainer),
+        tertiary = color(primary),
+        onTertiary = color(onPrimary),
+        tertiaryContainer = color(primaryContainer),
+        onTertiaryContainer = color(onPrimaryContainer),
         background = color(background),
         onBackground = color(onSurface),
         surface = color(background),
@@ -105,14 +110,28 @@ private fun Typography.withFamily(family: FontFamily): Typography {
     )
 }
 
+/** The colours of the pre-EQ (headphone correction), kept apart from the Material roles. */
+data class PreEqColors(val color: Color, val container: Color, val onContainer: Color)
+
+val LocalPreEqColors = staticCompositionLocalOf {
+    PreEqColors(Color.Unspecified, Color.Unspecified, Color.Unspecified)
+}
+
 @Composable
 fun EkvalTheme(choice: ThemeChoice, content: @Composable () -> Unit) {
     val palette = paletteFor(choice, isSystemInDarkTheme())
-    MaterialTheme(
-        colorScheme = palette.toColorScheme(),
-        typography = Typography().withFamily(Roboto),
-        content = content
+    val preEq = PreEqColors(
+        color = color(palette.secondary),
+        container = color(palette.secondaryContainer),
+        onContainer = color(palette.onSecondaryContainer)
     )
+    CompositionLocalProvider(LocalPreEqColors provides preEq) {
+        MaterialTheme(
+            colorScheme = palette.toColorScheme(),
+            typography = Typography().withFamily(Roboto),
+            content = content
+        )
+    }
 }
 
 /** True when the current theme is one of the dark ones; the system bars follow it. */

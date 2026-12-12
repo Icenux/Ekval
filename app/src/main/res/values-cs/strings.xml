@@ -50,7 +50,6 @@
     <string name="eq_no_bands_text">Post-EQ je rovný. Přidej pásmo a vyladíš si vlastní zvuk.</string>
     <string name="eq_new_band_title">Nové pásmo</string>
     <string name="eq_pre_empty_title">Bez korekce sluchátek</string>
-    <string name="eq_pre_empty_text">Pre-EQ koriguje sluchátka podle profilu z AutoEq. Import profilu a katalog sluchátek přibudou v další verzi, do té doby je pre-EQ rovný.</string>
     <string name="eq_pre_source_graphic">AutoEq · GraphicEQ</string>
     <string name="eq_pre_source_parametric">AutoEq · ParametricEQ</string>
     <string name="eq_pre_enabled">Korekce sluchátek</string>
@@ -143,4 +142,28 @@
         <item quantity="many">%d pásma EQ</item>
         <item quantity="other">%d pásem EQ</item>
     </plurals>
+    <string name="eq_pre_empty_text">Pre-EQ koriguje sluchátka podle profilu z AutoEq. Importuj soubor s korekcí, do té doby je pre-EQ rovný.</string>
+    <string name="import_file">Importovat soubor AutoEq</string>
+    <string name="import_unnamed">Importovaná korekce</string>
+    <string name="import_failed">Soubor se nepodařilo importovat</string>
+    <string name="import_error_empty">Soubor je prázdný, nečitelný nebo na korekci příliš velký. Nic se nezměnilo.</string>
+    <string name="import_error_format">Tohle není soubor AutoEq ParametricEQ ani GraphicEQ. Nic se nezměnilo.</string>
+    <string name="import_error_value">Soubor vypadá jako AutoEq, ale nějaká hodnota chybí nebo je mimo rozsah. Nic se nezměnilo.</string>
+    <string name="import_legend">Přerušovaně: křivka ze souboru. Plně: co zařízení skutečně zahraje.</string>
+    <string name="import_format">Formát</string>
+    <string name="import_bands">Využitá pásma</string>
+    <string name="import_deviation">Odchylka</string>
+    <string name="import_deviation_value">max. %1$s · průměr %2$s</string>
+    <string name="import_deviation_title">Odkud je odchylka</string>
+    <string name="import_deviation_text">Efekt pracuje po krocích ve frekvenci, nejhrubších v hlubokých basech. Vyšší přesnost v nastavení kroky zjemní za cenu zpoždění.</string>
+    <string name="import_apply">Použít na %1$s</string>
+    <string name="settings_sound">Zvuk</string>
+    <string name="precision_title">Přesnost v basech</string>
+    <string name="precision_explained">Efekt pracuje po blocích. Delší blok tvaruje basy v jemnějších krocích, ale zpozdí zvuk zhruba o svou délku, což může být znát u videa a her.</string>
+    <string name="precision_low_delay">Nízké zpoždění</string>
+    <string name="precision_balanced">Vyvážené</string>
+    <string name="precision_precise">Přesné</string>
+    <string name="precision_most_precise">Nejpřesnější</string>
+    <string name="precision_detail">zpoždění asi %1$d ms · krok v basech %2$d Hz</string>
+    <string name="action_close">Zavřít</string>
 </resources>

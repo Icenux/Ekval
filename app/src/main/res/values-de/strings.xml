@@ -48,7 +48,6 @@
     <string name="eq_no_bands_text">Der Post-EQ ist flach. Füge ein Band hinzu und gestalte deinen eigenen Klang.</string>
     <string name="eq_new_band_title">Neues Band</string>
     <string name="eq_pre_empty_title">Keine Kopfhörerkorrektur</string>
-    <string name="eq_pre_empty_text">Der Pre-EQ korrigiert Kopfhörer nach einem AutoEq-Profil. Profilimport und Kopfhörerkatalog kommen in einer späteren Version; bis dahin bleibt der Pre-EQ flach.</string>
     <string name="eq_pre_source_graphic">AutoEq · GraphicEQ</string>
     <string name="eq_pre_source_parametric">AutoEq · ParametricEQ</string>
     <string name="eq_pre_enabled">Kopfhörerkorrektur</string>
@@ -137,4 +136,28 @@
         <item quantity="one">%d EQ-Band</item>
         <item quantity="other">%d EQ-Bänder</item>
     </plurals>
+    <string name="eq_pre_empty_text">Der Pre-EQ korrigiert Kopfhörer mit einem Profil von AutoEq. Importiere eine Korrekturdatei; bis dahin ist der Pre-EQ linear.</string>
+    <string name="import_file">AutoEq-Datei importieren</string>
+    <string name="import_unnamed">Importierte Korrektur</string>
+    <string name="import_failed">Die Datei konnte nicht importiert werden</string>
+    <string name="import_error_empty">Die Datei ist leer, unlesbar oder zu groß für eine Korrekturdatei. Nichts wurde geändert.</string>
+    <string name="import_error_format">Das ist keine AutoEq-Datei im Format ParametricEQ oder GraphicEQ. Nichts wurde geändert.</string>
+    <string name="import_error_value">Die Datei sieht nach AutoEq aus, aber ein Wert fehlt oder liegt außerhalb des Bereichs. Nichts wurde geändert.</string>
+    <string name="import_legend">Gestrichelt: Kurve aus der Datei. Durchgezogen: was dieses Gerät spielt.</string>
+    <string name="import_format">Format</string>
+    <string name="import_bands">Genutzte Bänder</string>
+    <string name="import_deviation">Abweichung</string>
+    <string name="import_deviation_value">max. %1$s · Mittel %2$s</string>
+    <string name="import_deviation_title">Woher die Abweichung kommt</string>
+    <string name="import_deviation_text">Der Effekt arbeitet in Frequenzschritten, am gröbsten im tiefen Bass. Eine höhere Genauigkeit in den Einstellungen macht die Schritte feiner, kostet aber Verzögerung.</string>
+    <string name="import_apply">Für %1$s verwenden</string>
+    <string name="settings_sound">Klang</string>
+    <string name="precision_title">Genauigkeit im Bass</string>
+    <string name="precision_explained">Der Effekt arbeitet in Blöcken. Längere Blöcke formen den Bass in feineren Schritten, verzögern den Ton aber etwa um ihre Länge, was bei Videos und Spielen auffallen kann.</string>
+    <string name="precision_low_delay">Geringe Verzögerung</string>
+    <string name="precision_balanced">Ausgewogen</string>
+    <string name="precision_precise">Genau</string>
+    <string name="precision_most_precise">Am genauesten</string>
+    <string name="precision_detail">Verzögerung etwa %1$d ms · Bass-Schritt %2$d Hz</string>
+    <string name="action_close">Schließen</string>
 </resources>

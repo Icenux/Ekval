@@ -210,3 +210,36 @@ private fun DrawScope.drawCurve(frame: GraphFrame, color: Color, dashed: Boolean
         style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect)
     )
 }
+
+/** A read-only graph of a headphone correction: the file's curve dashed, what the effect plays solid. */
+@Composable
+fun CorrectionGraph(
+    target: (Double) -> Double,
+    played: (Double) -> Double,
+    colors: GraphColors,
+    modifier: Modifier = Modifier
+) {
+    val measurer = rememberTextMeasurer()
+    val labelStyle = remember(colors.label) { TextStyle(color = colors.label, fontSize = 11.sp) }
+    val rangeDb = remember(target, played) {
+        var peak = 0.0
+        for (step in 0..GraphModel.SAMPLES) {
+            val f = fractionToFrequency(step.toFloat() / GraphModel.SAMPLES)
+            peak = maxOf(peak, abs(target(f)), abs(played(f)))
+        }
+        (ceil(peak / CORRECTION_RANGE_STEP_DB) * CORRECTION_RANGE_STEP_DB).coerceIn(
+            CORRECTION_MIN_RANGE_DB,
+            CORRECTION_MAX_RANGE_DB
+        )
+    }
+    Canvas(modifier = modifier.fillMaxWidth().height(240.dp)) {
+        val frame = frameFor(Rect(Offset.Zero, size), rangeDb)
+        drawGrid(frame, colors, measurer, labelStyle)
+        drawCurve(frame, colors.correction, dashed = false, gainAt = played)
+        drawCurve(frame, colors.result, dashed = true, gainAt = target)
+    }
+}
+
+private const val CORRECTION_RANGE_STEP_DB = 6.0
+private const val CORRECTION_MIN_RANGE_DB = 12.0
+private const val CORRECTION_MAX_RANGE_DB = 30.0

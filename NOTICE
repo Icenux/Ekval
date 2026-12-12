@@ -1,5 +1,5 @@
 Ekval
-Copyright 2026 Lukas
+Copyright 2026 The Ekval authors
 
 Licensed under the Apache License, Version 2.0.
 
@@ -9,3 +9,6 @@ This product bundles third-party material:
   licensed under the SIL Open Font License, Version 1.1.
 - Material Symbols Rounded icons (app/src/main/res/drawable/ic_*.xml), Copyright Google LLC,
   licensed under the Apache License, Version 2.0.
+- The headphone correction formats (ParametricEQ, GraphicEQ) follow AutoEq
+  (https://github.com/jaakkopasanen/AutoEq), Copyright (c) 2018-2022 Jaakko Pasanen,
+  licensed under the MIT License. Ekval reads files in these formats; it contains no code from AutoEq.

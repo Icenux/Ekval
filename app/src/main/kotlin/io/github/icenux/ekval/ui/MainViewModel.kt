@@ -1,17 +1,24 @@
 package io.github.icenux.ekval.ui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.icenux.ekval.EkvalApp
+import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.dsp.EngineConfig
 import io.github.icenux.ekval.audio.dsp.EngineSpec
 import io.github.icenux.ekval.audio.dsp.composeEngineConfig
 import io.github.icenux.ekval.audio.engine.BackendState
+import io.github.icenux.ekval.data.autoeq.ImportError
+import io.github.icenux.ekval.data.autoeq.ImportException
+import io.github.icenux.ekval.data.model.Correction
 import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Resolution
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.service.EqService
+import io.github.icenux.ekval.ui.eq.CorrectionCandidate
+import io.github.icenux.ekval.ui.eq.readCorrectionFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -62,6 +70,35 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
             }
         }
     }
+
+    /** A headphone correction shown in the preview before it is applied. */
+    val candidate = MutableStateFlow<CorrectionCandidate?>(null)
+
+    /** Why the last picked file could not be imported; cleared when the message is dismissed. */
+    val importError = MutableStateFlow<ImportError?>(null)
+
+    /** Reads a correction file. On success the preview shows it and [onReady] runs. */
+    fun importCorrection(uri: Uri, onReady: () -> Unit) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { readCorrectionFile(app.contentResolver, uri) }
+                .onSuccess {
+                    importError.value = null
+                    candidate.value = it.copy(name = it.name.ifBlank { app.getString(R.string.import_unnamed) })
+                    onReady()
+                }
+                .onFailure { importError.value = (it as? ImportException)?.error ?: ImportError.UNKNOWN_FORMAT }
+        }
+    }
+
+    /** Puts the candidate's correction into the current output's pre-EQ. */
+    fun applyCandidate() {
+        val chosen = candidate.value ?: return
+        editProfile { it.copy(correction = Correction(name = chosen.name, source = chosen.source)) }
+        candidate.value = null
+    }
+
+    /** The engine shape the current settings use; the preview realises corrections with it. */
+    fun currentSpec(): EngineSpec = spec(settings.value?.resolution ?: Resolution.BALANCED)
 
     private fun spec(resolution: Resolution) =
         EngineSpec(sampleRate = app.outputs.sampleRate, frameDurationMs = resolution.frameDurationMs)

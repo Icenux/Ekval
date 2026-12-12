@@ -26,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +68,7 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenService: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val current = settings ?: Settings()
     val systemDark = isSystemInDarkTheme()
+    var choosingPrecision by remember { mutableStateOf(false) }
     // With "follow system" the card of the theme in use is marked.
     val shown = if (current.theme == ThemeChoice.SYSTEM) {
         if (systemDark) ThemeChoice.AMOLED else ThemeChoice.LIGHT
@@ -110,6 +114,24 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenService: () -> Unit) {
                 },
                 icon = R.drawable.ic_light_mode
             )
+        }
+        SectionHeading(stringResource(R.string.settings_sound))
+        SectionCard {
+            val sampleRate = remember { viewModel.currentSpec().sampleRate }
+            LinkRow(
+                title = stringResource(R.string.precision_title),
+                subtitle = stringResource(current.resolution.labelRes) + " · " + current.resolution.detail(sampleRate),
+                icon = R.drawable.ic_tune,
+                onClick = { choosingPrecision = true }
+            )
+            if (choosingPrecision) {
+                PrecisionDialog(
+                    current = current.resolution,
+                    sampleRate = sampleRate,
+                    onSelect = { choice -> viewModel.updateSettings { it.copy(resolution = choice) } },
+                    onDismiss = { choosingPrecision = false }
+                )
+            }
         }
         SectionHeading(stringResource(R.string.settings_app))
         SectionCard {

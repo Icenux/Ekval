@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.engine.BackendState
+import io.github.icenux.ekval.data.autoeq.ImportError
 import io.github.icenux.ekval.data.model.Channel
 import io.github.icenux.ekval.data.model.CorrectionSource
 import io.github.icenux.ekval.data.model.EqNode
@@ -65,7 +67,7 @@ import io.github.icenux.ekval.ui.theme.LocalPreEqColors
 import java.util.Locale
 
 @Composable
-fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit) {
+fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPreview: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val output by viewModel.output.collectAsStateWithLifecycle()
     val backend by viewModel.backend.collectAsStateWithLifecycle()
@@ -134,9 +136,7 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit) {
             }
         )
         when (stage) {
-            Stage.PRE -> PreEqContent(profile, onEnabled = { enabled ->
-                viewModel.editProfile { p -> p.copy(correction = p.correction?.copy(enabled = enabled)) }
-            })
+            Stage.PRE -> PreEqStage(viewModel, profile, onOpenPreview)
 
             Stage.POST -> {
                 if (!postEq.linked) ChannelSelector(channel) { channel = it }
@@ -341,8 +341,35 @@ private fun ChannelSelector(channel: Channel, onChannel: (Channel) -> Unit) {
     }
 }
 
+/** The pre-EQ stage: the headphone correction and how to import one. */
 @Composable
-private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit) {
+private fun PreEqStage(viewModel: MainViewModel, profile: Profile, onOpenPreview: () -> Unit) {
+    val importError by viewModel.importError.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importCorrection(uri, onOpenPreview)
+    }
+    importError?.let { error ->
+        InfoCard(
+            title = stringResource(R.string.import_failed),
+            text = stringResource(error.messageRes),
+            icon = R.drawable.ic_error,
+            error = true
+        )
+    }
+    PreEqContent(
+        profile,
+        onEnabled = { enabled ->
+            viewModel.editProfile { p -> p.copy(correction = p.correction?.copy(enabled = enabled)) }
+        },
+        onImport = {
+            viewModel.importError.value = null
+            picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
+        }
+    )
+}
+
+@Composable
+private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit, onImport: () -> Unit) {
     val correction = profile.correction
     if (correction == null) {
         InfoCard(
@@ -350,6 +377,7 @@ private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit) {
             text = stringResource(R.string.eq_pre_empty_text),
             icon = R.drawable.ic_headphones
         )
+        CorrectionActions(onImport)
         return
     }
     SectionCard {
@@ -380,8 +408,26 @@ private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit) {
             )
         }
     }
+    CorrectionActions(onImport)
     InfoCard(title = stringResource(R.string.eq_pre_info_title), text = stringResource(R.string.eq_pre_info_text))
 }
+
+/** Ways to get a headphone correction into the pre-EQ. */
+@Composable
+private fun CorrectionActions(onImport: () -> Unit) {
+    OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.ic_upload), contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.import_file))
+    }
+}
+
+val ImportError.messageRes: Int
+    get() = when (this) {
+        ImportError.EMPTY_OR_TOO_LARGE -> R.string.import_error_empty
+        ImportError.UNKNOWN_FORMAT -> R.string.import_error_format
+        ImportError.BAD_VALUE -> R.string.import_error_value
+    }
 
 @Composable
 private fun AttenuatorRow(profile: Profile, attenuationDb: Double, locale: Locale, onClick: () -> Unit) {

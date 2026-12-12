@@ -51,7 +51,6 @@
     <string name="eq_no_bands_text">The post-EQ is flat. Add a band and shape your own sound.</string>
     <string name="eq_new_band_title">New band</string>
     <string name="eq_pre_empty_title">No headphone correction</string>
-    <string name="eq_pre_empty_text">The pre-EQ corrects headphones from an AutoEq profile. Importing a profile and the headphone catalogue arrive in a later version; until then the pre-EQ stays flat.</string>
     <string name="eq_pre_source_graphic">AutoEq · GraphicEQ</string>
     <string name="eq_pre_source_parametric">AutoEq · ParametricEQ</string>
     <string name="eq_pre_enabled">Headphone correction</string>
@@ -140,4 +139,28 @@
         <item quantity="one">%d EQ band</item>
         <item quantity="other">%d EQ bands</item>
     </plurals>
+    <string name="eq_pre_empty_text">The pre-EQ corrects headphones with a profile from AutoEq. Import a correction file; until then the pre-EQ is flat.</string>
+    <string name="import_file">Import AutoEq file</string>
+    <string name="import_unnamed">Imported correction</string>
+    <string name="import_failed">The file could not be imported</string>
+    <string name="import_error_empty">The file is empty, unreadable or too large for a correction file. Nothing has changed.</string>
+    <string name="import_error_format">This is not an AutoEq ParametricEQ or GraphicEQ file. Nothing has changed.</string>
+    <string name="import_error_value">The file looks like AutoEq, but a value is missing or out of range. Nothing has changed.</string>
+    <string name="import_legend">Dashed: the curve from the file. Solid: what this device plays.</string>
+    <string name="import_format">Format</string>
+    <string name="import_bands">Bands used</string>
+    <string name="import_deviation">Deviation</string>
+    <string name="import_deviation_value">max %1$s · mean %2$s</string>
+    <string name="import_deviation_title">Where the deviation comes from</string>
+    <string name="import_deviation_text">The effect works in steps across frequency; they are coarsest in the deep bass. A higher precision in the settings makes the steps finer at the cost of delay.</string>
+    <string name="import_apply">Use for %1$s</string>
+    <string name="settings_sound">Sound</string>
+    <string name="precision_title">Precision in the bass</string>
+    <string name="precision_explained">The effect works in blocks. Longer blocks shape the bass in finer steps but delay the sound by about their length, which you may notice with video and games.</string>
+    <string name="precision_low_delay">Low delay</string>
+    <string name="precision_balanced">Balanced</string>
+    <string name="precision_precise">Precise</string>
+    <string name="precision_most_precise">Most precise</string>
+    <string name="precision_detail">delay about %1$d ms · bass step %2$d Hz</string>
+    <string name="action_close">Close</string>
 </resources>

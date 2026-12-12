@@ -62,7 +62,7 @@
     <string name="attenuator_mode_manual">Ručně</string>
     <string name="attenuator_summary">%1$s · %2$s</string>
     <string name="attenuator_auto">Automatický headroom</string>
-    <string name="attenuator_auto_explained">EQ zesiluje až o %1$s, proto se zvuk sníží o %2$s, aby nedošlo ke clippingu.</string>
+    <string name="attenuator_auto_explained">EQ zesiluje až o %1$s, proto je attenuator nastavený na %2$s, aby nedošlo ke clippingu.</string>
     <string name="attenuator_auto_nothing">EQ nic nezesiluje, zvuk se proto nesnižuje.</string>
     <string name="attenuator_manual_explained">Zvuk se sníží o hodnotu níže. EQ zesiluje až o %1$s; je-li to víc, hlasitá místa se můžou zkreslit.</string>
     <string name="attenuator_manual">Ruční útlum</string>

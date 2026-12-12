@@ -63,7 +63,7 @@
     <string name="attenuator_mode_manual">Manual</string>
     <string name="attenuator_summary">%1$s · %2$s</string>
     <string name="attenuator_auto">Automatic headroom</string>
-    <string name="attenuator_auto_explained">The EQ adds up to %1$s, so the sound is lowered by %2$s to keep it from clipping.</string>
+    <string name="attenuator_auto_explained">The EQ adds up to %1$s, so the attenuator is set to %2$s to keep the sound from clipping.</string>
     <string name="attenuator_auto_nothing">The EQ adds no gain, so the sound does not need lowering.</string>
     <string name="attenuator_manual_explained">The sound is lowered by the value below. The EQ adds up to %1$s; if that is more, loud passages can clip.</string>
     <string name="attenuator_manual">Manual attenuation</string>

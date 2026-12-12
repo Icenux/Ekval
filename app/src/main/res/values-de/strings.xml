@@ -60,7 +60,7 @@
     <string name="attenuator_mode_manual">Manuell</string>
     <string name="attenuator_summary">%1$s · %2$s</string>
     <string name="attenuator_auto">Automatischer Headroom</string>
-    <string name="attenuator_auto_explained">Der EQ hebt um bis zu %1$s an, daher wird der Ton um %2$s abgesenkt, damit er nicht übersteuert.</string>
+    <string name="attenuator_auto_explained">Der EQ verstärkt um bis zu %1$s, daher steht der Abschwächer auf %2$s, damit der Klang nicht übersteuert.</string>
     <string name="attenuator_auto_nothing">Der EQ hebt nichts an, der Ton muss nicht abgesenkt werden.</string>
     <string name="attenuator_manual_explained">Der Ton wird um den Wert unten abgesenkt. Der EQ hebt um bis zu %1$s an; ist das mehr, können laute Stellen übersteuern.</string>
     <string name="attenuator_manual">Manuelle Absenkung</string>

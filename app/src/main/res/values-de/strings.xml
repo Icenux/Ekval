@@ -36,17 +36,7 @@
     <string name="eq_channel_right">Rechter Kanal</string>
     <string name="eq_band_tag_left">Post-EQ · L</string>
     <string name="eq_band_tag_right">Post-EQ · R</string>
-    <string name="eq_band_title">Band %1$d</string>
-    <string name="eq_band_frequency">Frequenz</string>
-    <string name="eq_band_gain">Verstärkung</string>
-    <string name="eq_band_add">Band hinzufügen</string>
-    <string name="eq_band_delete">Band löschen</string>
     <string name="eq_band_reset">Verstärkung auf 0 dB zurücksetzen</string>
-    <string name="eq_bands_room">Jedes Band legt die Verstärkung bei einer Frequenz fest; dazwischen verläuft die Kurve fließend.</string>
-    <string name="eq_bands_full">Mehr Bänder nimmt der EQ nicht auf. Lösche eins, um ein neues hinzuzufügen.</string>
-    <string name="eq_no_bands_title">Noch keine Bänder</string>
-    <string name="eq_no_bands_text">Der Post-EQ ist flach. Füge ein Band hinzu und gestalte deinen eigenen Klang.</string>
-    <string name="eq_new_band_title">Neues Band</string>
     <string name="eq_pre_empty_title">Keine Kopfhörerkorrektur</string>
     <string name="eq_pre_source_graphic">AutoEq · GraphicEQ</string>
     <string name="eq_pre_source_parametric">AutoEq · ParametricEQ</string>
@@ -93,10 +83,6 @@
     <string name="service_battery_granted">Erlaubt</string>
     <string name="service_why_notification">Warum eine Benachrichtigung?</string>
     <string name="service_why_notification_text">Android verlangt eine dauerhafte Benachrichtigung, solange ein Dienst einen Effekt aktiv hält. Ausblenden kannst du sie in den Systemeinstellungen der Benachrichtigung.</string>
-    <plurals name="eq_bands_used">
-        <item quantity="one">%1$d von %2$d Band belegt</item>
-        <item quantity="other">%1$d von %2$d Bändern belegt</item>
-    </plurals>
     <string name="effects_profile_of">Profil: %1$s</string>
     <string name="effects_group_space">Raum und Balance</string>
     <string name="panorama_title">Balance</string>
@@ -160,4 +146,11 @@
     <string name="precision_most_precise">Am genauesten</string>
     <string name="precision_detail">Verzögerung etwa %1$d ms · Bass-Schritt %2$d Hz</string>
     <string name="action_close">Schließen</string>
+    <string name="eq_bands_title">Bänder</string>
+    <string name="eq_bands_count">Anzahl der Bänder</string>
+    <string name="eq_bands_flatten">Alle Bänder auf 0 dB</string>
+    <string name="eq_band_slider">Band %1$s</string>
+    <string name="eq_band_value">%1$s · %2$s</string>
+    <string name="eq_band_lower">Um 0,1 dB senken</string>
+    <string name="eq_band_raise">Um 0,1 dB anheben</string>
 </resources>

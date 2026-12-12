@@ -65,6 +65,8 @@ import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.formatDb
 import io.github.icenux.ekval.ui.theme.LocalPreEqColors
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.ln
 
 @Composable
 fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPreview: () -> Unit) {
@@ -78,17 +80,16 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrevi
     var stage by rememberSaveable { mutableStateOf(Stage.POST) }
     var channel by rememberSaveable { mutableStateOf(Channel.LEFT) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    var adding by rememberSaveable { mutableStateOf(false) }
 
     val postEq = profile.postEq
     val activeChannel = if (postEq.linked) Channel.LEFT else channel
-    val nodes = postEq.nodesFor(activeChannel)
-    val selectedIndex = if (nodes.isEmpty()) -1 else selected.coerceIn(0, nodes.lastIndex)
+    val nodes = postEq.bandNodesFor(activeChannel)
+    val selectedIndex = selected.coerceIn(0, nodes.lastIndex)
     val locale = LocalConfiguration.current.locales[0]
 
-    fun setNodes(edit: NodeEdit) {
-        viewModel.editProfile { it.copy(postEq = it.postEq.withNodes(activeChannel, edit.nodes)) }
-        selected = edit.selected.coerceAtLeast(0)
+    fun setGain(index: Int, gainDb: Double) {
+        viewModel.editProfile { it.copy(postEq = it.postEq.withBandGain(activeChannel, index, gainDb)) }
+        selected = index
     }
 
     Column(
@@ -119,9 +120,9 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrevi
             editable = stage == Stage.POST,
             onSelect = { selected = it },
             onMove = { index, node ->
-                val edit = moveNode(nodes, index, node)
-                setNodes(edit)
-                edit.selected
+                // Bands sit at fixed frequencies; dragging only changes the gain.
+                setGain(index, node.gainDb)
+                index
             }
         )
         StageSelector(
@@ -140,55 +141,27 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrevi
 
             Stage.POST -> {
                 if (!postEq.linked) ChannelSelector(channel) { channel = it }
-                PostEqContent(
-                    nodes = nodes,
+                GraphicEqCard(
+                    bands = postEq.bands,
+                    gains = nodes.map { it.gainDb },
                     selected = selectedIndex,
                     channelTag = if (postEq.linked) null else activeChannel,
                     locale = locale,
-                    onNodes = ::setNodes,
-                    onAdd = { adding = true }
+                    onBands = { set ->
+                        // Keep the selection on the band nearest to the one selected before.
+                        val previous = postEq.bands.frequencies[selectedIndex]
+                        selected = set.frequencies.indices.minBy { abs(ln(set.frequencies[it] / previous)) }
+                        viewModel.editProfile { it.copy(postEq = it.postEq.copy(bands = set)) }
+                    },
+                    onSelect = { selected = it },
+                    onGain = ::setGain,
+                    onFlatten = { viewModel.editProfile { it.copy(postEq = it.postEq.flattened()) } }
                 )
             }
         }
         AttenuatorRow(profile, config.attenuationDb, locale, onOpenAttenuator)
         Spacer(Modifier.size(8.dp))
     }
-
-    if (adding) {
-        AddBandSheet(
-            used = nodes.size,
-            locale = locale,
-            onDismiss = { adding = false },
-            onAdd = { node ->
-                addNode(nodes, node)?.let(::setNodes)
-                adding = false
-            }
-        )
-    }
-}
-
-@Composable
-private fun PostEqContent(
-    nodes: List<EqNode>,
-    selected: Int,
-    channelTag: Channel?,
-    locale: Locale,
-    onNodes: (NodeEdit) -> Unit,
-    onAdd: () -> Unit
-) {
-    if (selected < 0) {
-        NoBandsCard(onAdd = onAdd)
-        return
-    }
-    BandCard(
-        nodes = nodes,
-        index = selected,
-        channelTag = channelTag,
-        locale = locale,
-        onChange = { onNodes(moveNode(nodes, selected, it)) },
-        onAdd = onAdd,
-        onDelete = { onNodes(removeNode(nodes, selected)) }
-    )
 }
 
 @Composable

@@ -38,17 +38,7 @@
     <string name="eq_channel_right">Pravý kanál</string>
     <string name="eq_band_tag_left">Post-EQ · L</string>
     <string name="eq_band_tag_right">Post-EQ · P</string>
-    <string name="eq_band_title">Pásmo %1$d</string>
-    <string name="eq_band_frequency">Frekvence</string>
-    <string name="eq_band_gain">Zisk</string>
-    <string name="eq_band_add">Přidat pásmo</string>
-    <string name="eq_band_delete">Smazat pásmo</string>
     <string name="eq_band_reset">Vrátit zisk na 0 dB</string>
-    <string name="eq_bands_room">Každé pásmo určuje zisk na jedné frekvenci, mezi nimi vede křivka plynule.</string>
-    <string name="eq_bands_full">Víc pásem EQ nepřijme. Další přidáš, až nějaké smažeš.</string>
-    <string name="eq_no_bands_title">Zatím žádné pásmo</string>
-    <string name="eq_no_bands_text">Post-EQ je rovný. Přidej pásmo a vyladíš si vlastní zvuk.</string>
-    <string name="eq_new_band_title">Nové pásmo</string>
     <string name="eq_pre_empty_title">Bez korekce sluchátek</string>
     <string name="eq_pre_source_graphic">AutoEq · GraphicEQ</string>
     <string name="eq_pre_source_parametric">AutoEq · ParametricEQ</string>
@@ -95,12 +85,6 @@
     <string name="service_battery_granted">Povoleno</string>
     <string name="service_why_notification">Proč notifikace?</string>
     <string name="service_why_notification_text">Android vyžaduje trvalou notifikaci, dokud služba drží efekt zapnutý. Skrýt ji jde v systémovém nastavení notifikace.</string>
-    <plurals name="eq_bands_used">
-        <item quantity="one">Využito %1$d z %2$d pásma</item>
-        <item quantity="few">Využito %1$d z %2$d pásem</item>
-        <item quantity="many">Využito %1$d z %2$d pásem</item>
-        <item quantity="other">Využito %1$d z %2$d pásem</item>
-    </plurals>
     <string name="effects_profile_of">Profil: %1$s</string>
     <string name="effects_group_space">Prostor a vyvážení</string>
     <string name="panorama_title">Panorama</string>
@@ -166,4 +150,11 @@
     <string name="precision_most_precise">Nejpřesnější</string>
     <string name="precision_detail">zpoždění asi %1$d ms · krok v basech %2$d Hz</string>
     <string name="action_close">Zavřít</string>
+    <string name="eq_bands_title">Pásma</string>
+    <string name="eq_bands_count">Počet pásem</string>
+    <string name="eq_bands_flatten">Všechna pásma na 0 dB</string>
+    <string name="eq_band_slider">Pásmo %1$s</string>
+    <string name="eq_band_value">%1$s · %2$s</string>
+    <string name="eq_band_lower">Snížit o 0,1 dB</string>
+    <string name="eq_band_raise">Zvýšit o 0,1 dB</string>
 </resources>

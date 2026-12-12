@@ -3,9 +3,8 @@ package io.github.icenux.ekval.ui.eq
 import io.github.icenux.ekval.data.model.Channel
 import io.github.icenux.ekval.data.model.EqNode
 import io.github.icenux.ekval.data.model.PostEq
+import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 
 class EqEditingTest {
@@ -37,39 +36,20 @@ class EqEditingTest {
     }
 
     @Test
-    fun addingKeepsNodesSortedAndSelectsTheNewOne() {
-        val edit = addNode(listOf(low, high), mid)!!
-        assertEquals(listOf(low, mid, high), edit.nodes)
-        assertEquals(1, edit.selected)
+    fun slidersMapTheirHeightToTheGainRange() {
+        assertEquals(12.0, gainAtY(0f, 200f), 0.0)
+        assertEquals(0.0, gainAtY(100f, 200f), 0.0)
+        assertEquals(-12.0, gainAtY(200f, 200f), 0.0)
+        assertEquals(6.0, gainAtY(100f - 0.88f * 200f / 4f, 200f), 0.05)
     }
 
     @Test
-    fun addingStopsAtTheLimit() {
-        val full = List(EqLimits.MAX_NODES) { EqNode(100.0 + it, 0.0) }
-        assertNull(addNode(full, mid))
-    }
-
-    @Test
-    fun movingFollowsTheNodeToItsNewPlace() {
-        val moved = EqNode(10_000.0, 1.0)
-        val edit = moveNode(listOf(low, mid, high), 0, moved)
-        assertEquals(listOf(mid, high, moved), edit.nodes)
-        assertEquals(2, edit.selected)
-        assertSame(moved, edit.nodes[edit.selected])
-    }
-
-    @Test
-    fun movingOntoAnEqualNodeKeepsTheMovedOneSelected() {
-        val twin = mid.copy()
-        val edit = moveNode(listOf(low, mid, high), 2, twin)
-        assertSame(twin, edit.nodes[edit.selected])
-    }
-
-    @Test
-    fun removingSelectsANeighbour() {
-        assertEquals(NodeEdit(listOf(low, mid), 1), removeNode(listOf(low, mid, high), 2))
-        assertEquals(NodeEdit(listOf(mid, high), 0), removeNode(listOf(low, mid, high), 0))
-        assertEquals(NodeEdit(emptyList(), -1), removeNode(listOf(low), 0))
+    fun bandsAreLabelledLikeOnAGraphicEqualiser() {
+        val labels = listOf(31.5, 250.0, 1_000.0, 1_250.0, 12_500.0).map { bandLabel(it, Locale.US) }
+        assertEquals(listOf("31.5", "250", "1k", "1.25k", "12.5k"), labels)
+        assertEquals("31,5", bandLabel(31.5, Locale.forLanguageTag("cs")))
+        assertEquals("1.25 kHz", bandName(1_250.0, Locale.US))
+        assertEquals("63 Hz", bandName(63.0, Locale.US))
     }
 
     @Test

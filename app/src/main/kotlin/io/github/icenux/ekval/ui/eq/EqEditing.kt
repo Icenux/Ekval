@@ -16,13 +16,7 @@ enum class Stage { PRE, POST }
 
 /** Limits of the EQ editor. */
 object EqLimits {
-    /**
-     * Most bands the user can add per channel. The platform effect has no fixed limit (the curve
-     * is sampled into its own bands), so this keeps the editor usable rather than protecting it.
-     */
-    const val MAX_NODES = 16
     const val MAX_GAIN_DB = 12.0
-    const val NEW_NODE_HZ = 1000.0
     private const val SIGNIFICANT_DIGITS = 3
     private const val GAIN_STEPS_PER_DB = 10.0
 
@@ -48,32 +42,6 @@ fun frequencyToFraction(hz: Double): Float =
 fun fractionToFrequency(fraction: Float): Double =
     MIN_FREQUENCY_HZ * (MAX_FREQUENCY_HZ / MIN_FREQUENCY_HZ).pow(fraction.coerceIn(0f, 1f).toDouble())
 
-/** Nodes after an edit, sorted by frequency, and the index the edited node ended up at (-1 for none). */
-data class NodeEdit(val nodes: List<EqNode>, val selected: Int)
-
-private fun List<EqNode>.sortedWith(node: EqNode): NodeEdit {
-    val sorted = sortedBy { it.frequencyHz }
-    return NodeEdit(sorted, sorted.indexOfFirst { it === node })
-}
-
-/** Adds [node], or returns null when the list is already full. */
-fun addNode(nodes: List<EqNode>, node: EqNode): NodeEdit? =
-    if (nodes.size >= EqLimits.MAX_NODES) null else (nodes + node).sortedWith(node)
-
-/** Replaces the node at [index]; the list is sorted again, so the node may move. */
-fun moveNode(nodes: List<EqNode>, index: Int, node: EqNode): NodeEdit {
-    require(index in nodes.indices) { "no node at $index" }
-    return nodes.toMutableList().also { it[index] = node }.sortedWith(node)
-}
-
-/** Removes the node at [index]; the selection moves to its neighbour. */
-fun removeNode(nodes: List<EqNode>, index: Int): NodeEdit {
-    require(index in nodes.indices) { "no node at $index" }
-    val remaining = nodes.filterIndexed { i, _ -> i != index }
-    return NodeEdit(remaining, if (remaining.isEmpty()) -1 else index.coerceAtMost(remaining.lastIndex))
-}
-
-/** The post-EQ with [nodes] on [channel]; while linked, both channels share the left list. */
 fun PostEq.withNodes(channel: Channel, nodes: List<EqNode>): PostEq =
     if (linked || channel == Channel.LEFT) copy(left = nodes) else copy(right = nodes)
 

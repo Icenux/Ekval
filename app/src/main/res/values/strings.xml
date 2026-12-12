@@ -39,17 +39,7 @@
     <string name="eq_channel_right">Right channel</string>
     <string name="eq_band_tag_left">Post-EQ · L</string>
     <string name="eq_band_tag_right">Post-EQ · R</string>
-    <string name="eq_band_title">Band %1$d</string>
-    <string name="eq_band_frequency">Frequency</string>
-    <string name="eq_band_gain">Gain</string>
-    <string name="eq_band_add">Add band</string>
-    <string name="eq_band_delete">Delete band</string>
     <string name="eq_band_reset">Reset gain to 0 dB</string>
-    <string name="eq_bands_room">Each band sets the gain at one frequency; the curve runs smoothly between them.</string>
-    <string name="eq_bands_full">That is the most the EQ takes. Delete a band to add another.</string>
-    <string name="eq_no_bands_title">No bands yet</string>
-    <string name="eq_no_bands_text">The post-EQ is flat. Add a band and shape your own sound.</string>
-    <string name="eq_new_band_title">New band</string>
     <string name="eq_pre_empty_title">No headphone correction</string>
     <string name="eq_pre_source_graphic">AutoEq · GraphicEQ</string>
     <string name="eq_pre_source_parametric">AutoEq · ParametricEQ</string>
@@ -96,10 +86,6 @@
     <string name="service_battery_granted">Allowed</string>
     <string name="service_why_notification">Why a notification?</string>
     <string name="service_why_notification_text">Android requires a lasting notification while a service keeps an effect on. You can hide it in the system settings of the notification.</string>
-    <plurals name="eq_bands_used">
-        <item quantity="one">%1$d of %2$d band used</item>
-        <item quantity="other">%1$d of %2$d bands used</item>
-    </plurals>
     <string name="effects_profile_of">Profile: %1$s</string>
     <string name="effects_group_space">Space and balance</string>
     <string name="panorama_title">Balance</string>
@@ -163,4 +149,11 @@
     <string name="precision_most_precise">Most precise</string>
     <string name="precision_detail">delay about %1$d ms · bass step %2$d Hz</string>
     <string name="action_close">Close</string>
+    <string name="eq_bands_title">Bands</string>
+    <string name="eq_bands_count">Number of bands</string>
+    <string name="eq_bands_flatten">Set all bands to 0 dB</string>
+    <string name="eq_band_slider">Band %1$s</string>
+    <string name="eq_band_value">%1$s · %2$s</string>
+    <string name="eq_band_lower">Lower by 0.1 dB</string>
+    <string name="eq_band_raise">Raise by 0.1 dB</string>
 </resources>

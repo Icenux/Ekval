@@ -87,7 +87,7 @@ fun composeEngineConfig(profile: Profile, spec: EngineSpec, extraPostEq: Respons
     val cutoffs = FloatArray(layout.bandCount) { layout.cutoffHz(it) }
     val pre = layout.sample(correctionCurve(profile.correction))
     val post = Channel.entries.map { channel ->
-        layout.sample(nodeCurve(profile.postEq.nodesFor(channel)) + extraPostEq)
+        layout.sample(nodeCurve(profile.postEq.bandNodesFor(channel)) + extraPostEq)
     }
     val peakDb = post.maxOf { channel -> channel.indices.maxOf { pre[it] + channel[it] } }
     val attenuation = if (profile.attenuator.automatic) {

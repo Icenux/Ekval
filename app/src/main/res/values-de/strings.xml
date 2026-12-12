@@ -114,4 +114,13 @@
     <string name="panorama_slider">Position</string>
     <string name="panorama_reset">Zentrieren</string>
     <string name="panorama_summary">%1$s · L %2$d %% · R %3$d %%</string>
+    <string name="tile_label">Ekval</string>
+    <string name="tile_on">An</string>
+    <string name="tile_off">Aus</string>
+    <string name="tile_unsupported">Nicht unterstützt</string>
+    <string name="service_tile">Kachel in den Schnelleinstellungen</string>
+    <string name="service_tile_subtitle">EQ ein- und ausschalten, ohne die App zu öffnen</string>
+    <string name="notification_off_title">Ekval ist aus</string>
+    <string name="notification_off_text">Du kannst es hier oder mit der Schnelleinstellungs-Kachel wieder einschalten.</string>
+    <string name="notification_action_turn_on">Einschalten</string>
 </resources>

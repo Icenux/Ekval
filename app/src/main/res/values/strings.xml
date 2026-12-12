@@ -117,4 +117,13 @@
     <string name="panorama_slider">Position</string>
     <string name="panorama_reset">Centre</string>
     <string name="panorama_summary">%1$s · L %2$d %% · R %3$d %%</string>
+    <string name="tile_label">Ekval</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_unsupported">Not supported</string>
+    <string name="service_tile">Quick settings tile</string>
+    <string name="service_tile_subtitle">Turn the EQ on and off without opening the app</string>
+    <string name="notification_off_title">Ekval is off</string>
+    <string name="notification_off_text">Turn it on again here or with the quick settings tile.</string>
+    <string name="notification_action_turn_on">Turn on</string>
 </resources>

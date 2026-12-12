@@ -48,6 +48,7 @@ class EqService : Service() {
         // reach receivers registered at run time.
         registerReceiver(sessionReceiver, SessionReceiver.filter(), Context.RECEIVER_EXPORTED)
         app.outputs.start()
+        OffNotification.cancel(this)
         app.serviceRunning.value = true
         app.serviceStartedAt.value = System.currentTimeMillis()
         scope.launch {
@@ -59,6 +60,7 @@ class EqService : Service() {
                     } else {
                         stopSelf()
                     }
+                    EqTileService.refresh(this@EqService)
                 }
         }
     }

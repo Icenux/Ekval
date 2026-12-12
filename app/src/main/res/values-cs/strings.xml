@@ -118,4 +118,13 @@
     <string name="panorama_slider">Poloha</string>
     <string name="panorama_reset">Vycentrovat</string>
     <string name="panorama_summary">%1$s · L %2$d %% · P %3$d %%</string>
+    <string name="tile_label">Ekval</string>
+    <string name="tile_on">Zapnuto</string>
+    <string name="tile_off">Vypnuto</string>
+    <string name="tile_unsupported">Nepodporováno</string>
+    <string name="service_tile">Dlaždice v rychlém nastavení</string>
+    <string name="service_tile_subtitle">Zapnutí a vypnutí EQ bez otevření aplikace</string>
+    <string name="notification_off_title">Ekval je vypnutý</string>
+    <string name="notification_off_text">Zapnout ho můžeš tady nebo dlaždicí v rychlém nastavení.</string>
+    <string name="notification_action_turn_on">Zapnout</string>
 </resources>

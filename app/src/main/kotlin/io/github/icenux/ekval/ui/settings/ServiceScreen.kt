@@ -1,9 +1,11 @@
 package io.github.icenux.ekval.ui.settings
 
 import android.annotation.SuppressLint
+import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.PowerManager
 import android.provider.Settings as SystemSettings
 import android.text.format.DateFormat
@@ -28,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.service.EqService
+import io.github.icenux.ekval.service.EqTileService
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.InfoCard
@@ -86,6 +89,12 @@ fun ServiceScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     icon = R.drawable.ic_power_settings_new
                 )
                 LinkRow(
+                    title = stringResource(R.string.service_tile),
+                    subtitle = stringResource(R.string.service_tile_subtitle),
+                    icon = R.drawable.ic_tune,
+                    onClick = { context.requestTile() }
+                )
+                LinkRow(
                     title = stringResource(R.string.service_notification),
                     subtitle = stringResource(R.string.service_notification_subtitle),
                     icon = R.drawable.ic_notifications,
@@ -106,6 +115,16 @@ fun ServiceScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             )
         }
     }
+}
+
+/** Offers to add the quick settings tile; the system shows its own dialog and ignores repeats. */
+private fun Context.requestTile() {
+    getSystemService(StatusBarManager::class.java).requestAddTileService(
+        EqTileService.component(this),
+        getString(R.string.tile_label),
+        Icon.createWithResource(this, R.drawable.ic_notification),
+        mainExecutor
+    ) { }
 }
 
 private fun Context.isUnrestricted(): Boolean =

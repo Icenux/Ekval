@@ -11,6 +11,7 @@ object Routes {
     const val ATTENUATOR = "eq/attenuator"
     const val CORRECTION_PREVIEW = "eq/correction"
     const val PRESETS = "eq/presets"
+    const val CATALOG = "eq/catalog"
     const val EFFECTS = "effects"
     const val PANORAMA = "effects/panorama"
     const val OUTPUTS = "outputs"

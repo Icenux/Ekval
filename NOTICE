@@ -9,6 +9,11 @@ This product bundles third-party material:
   licensed under the SIL Open Font License, Version 1.1.
 - Material Symbols Rounded icons (app/src/main/res/drawable/ic_*.xml), Copyright Google LLC,
   licensed under the Apache License, Version 2.0.
-- The headphone correction formats (ParametricEQ, GraphicEQ) follow AutoEq
-  (https://github.com/jaakkopasanen/AutoEq), Copyright (c) 2018-2022 Jaakko Pasanen,
-  licensed under the MIT License. Ekval reads files in these formats; it contains no code from AutoEq.
+- AutoEq (https://github.com/jaakkopasanen/AutoEq), Copyright (c) 2018-2022 Jaakko Pasanen,
+  licensed under the MIT License. Ekval reads the ParametricEQ and GraphicEQ formats and bundles
+  the recommended equalization results of a pinned AutoEq commit
+  (app/src/main/assets/catalog/autoeq.catalog, built by tools/catalog/build_catalog.py).
+  It contains no AutoEq code and no raw measurement data. The results are derived from
+  measurements by the sources named with each headphone in the catalog (among them oratory1990,
+  crinacle, Rtings, Innerfidelity, Headphone.com Legacy, HypetheSonics, Kuulokenurkka and others
+  listed in the AutoEq repository).

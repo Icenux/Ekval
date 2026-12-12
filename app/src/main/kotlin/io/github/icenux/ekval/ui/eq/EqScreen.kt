@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,7 +75,8 @@ fun EqScreen(
     viewModel: MainViewModel,
     onOpenAttenuator: () -> Unit,
     onOpenPreview: () -> Unit,
-    onOpenPresets: () -> Unit
+    onOpenPresets: () -> Unit,
+    onOpenCatalog: () -> Unit
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val output by viewModel.output.collectAsStateWithLifecycle()
@@ -143,7 +145,7 @@ fun EqScreen(
             }
         )
         when (stage) {
-            Stage.PRE -> PreEqStage(viewModel, profile, onOpenPreview)
+            Stage.PRE -> PreEqStage(viewModel, profile, onOpenPreview, onOpenCatalog)
 
             Stage.POST -> {
                 if (!postEq.linked) ChannelSelector(channel) { channel = it }
@@ -332,7 +334,12 @@ private fun ChannelSelector(channel: Channel, onChannel: (Channel) -> Unit) {
 
 /** The pre-EQ stage: the headphone correction and how to import one. */
 @Composable
-private fun PreEqStage(viewModel: MainViewModel, profile: Profile, onOpenPreview: () -> Unit) {
+private fun PreEqStage(
+    viewModel: MainViewModel,
+    profile: Profile,
+    onOpenPreview: () -> Unit,
+    onOpenCatalog: () -> Unit
+) {
     val importError by viewModel.importError.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.importCorrection(uri, onOpenPreview)
@@ -353,12 +360,13 @@ private fun PreEqStage(viewModel: MainViewModel, profile: Profile, onOpenPreview
         onImport = {
             viewModel.importError.value = null
             picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
-        }
+        },
+        onCatalog = onOpenCatalog
     )
 }
 
 @Composable
-private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit, onImport: () -> Unit) {
+private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit, onImport: () -> Unit, onCatalog: () -> Unit) {
     val correction = profile.correction
     if (correction == null) {
         InfoCard(
@@ -366,7 +374,7 @@ private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit, onImpor
             text = stringResource(R.string.eq_pre_empty_text),
             icon = R.drawable.ic_headphones
         )
-        CorrectionActions(onImport)
+        CorrectionActions(onImport, onCatalog)
         return
     }
     SectionCard {
@@ -397,17 +405,24 @@ private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit, onImpor
             )
         }
     }
-    CorrectionActions(onImport)
+    CorrectionActions(onImport, onCatalog)
     InfoCard(title = stringResource(R.string.eq_pre_info_title), text = stringResource(R.string.eq_pre_info_text))
 }
 
 /** Ways to get a headphone correction into the pre-EQ. */
 @Composable
-private fun CorrectionActions(onImport: () -> Unit) {
-    OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
-        Icon(painterResource(R.drawable.ic_upload), contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.import_file))
+private fun CorrectionActions(onImport: () -> Unit, onCatalog: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(onClick = onCatalog, modifier = Modifier.weight(1f)) {
+            Icon(painterResource(R.drawable.ic_search), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.catalog_open))
+        }
+        OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) {
+            Icon(painterResource(R.drawable.ic_upload), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.import_file))
+        }
     }
 }
 

@@ -24,6 +24,9 @@ class EkvalApp : Application() {
     /** True while the foreground service holds the effects. */
     val serviceRunning = MutableStateFlow(false)
 
+    /** When the running service started, in milliseconds since the epoch; null while it is stopped. */
+    val serviceStartedAt = MutableStateFlow<Long?>(null)
+
     /** Every call into the platform effects happens on this one thread. */
     private val audioThread = Executors.newSingleThreadExecutor { Thread(it, "ekval-audio") }.asCoroutineDispatcher()
 

@@ -1,0 +1,134 @@
+package io.github.icenux.ekval.ui.attenuator
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.icenux.ekval.R
+import io.github.icenux.ekval.audio.dsp.EngineConfig
+import io.github.icenux.ekval.data.model.Attenuator
+import io.github.icenux.ekval.data.model.Limiter
+import io.github.icenux.ekval.ui.MainViewModel
+import io.github.icenux.ekval.ui.components.InfoCard
+import io.github.icenux.ekval.ui.components.LabeledSlider
+import io.github.icenux.ekval.ui.components.SectionCard
+import io.github.icenux.ekval.ui.components.SubPage
+import io.github.icenux.ekval.ui.components.SwitchRow
+import io.github.icenux.ekval.ui.formatDb
+import io.github.icenux.ekval.ui.formatMs
+
+@Composable
+fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val config by viewModel.engineConfig.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    val attenuator = profile.attenuator
+    val limiter = profile.limiter
+    fun setAttenuator(value: Attenuator) = viewModel.editProfile { it.copy(attenuator = value) }
+    fun setLimiter(value: Limiter) = viewModel.editProfile { it.copy(limiter = value) }
+
+    // With automatic headroom the reduction equals the highest point of the curve.
+    val peakDb = config.peakDb()
+
+    SubPage(title = stringResource(R.string.attenuator_page_title), onBack = onBack) { modifier ->
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SectionCard {
+                SwitchRow(
+                    title = stringResource(R.string.attenuator_auto),
+                    subtitle = null,
+                    checked = attenuator.automatic,
+                    onCheckedChange = { setAttenuator(attenuator.copy(automatic = it)) }
+                )
+                Text(
+                    when {
+                        attenuator.automatic && peakDb > 0.0 -> stringResource(
+                            R.string.attenuator_auto_explained,
+                            formatDb(peakDb, locale),
+                            formatDb(-peakDb, locale)
+                        )
+
+                        attenuator.automatic -> stringResource(R.string.attenuator_auto_nothing)
+
+                        else -> stringResource(R.string.attenuator_manual_explained, formatDb(peakDb, locale))
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+                val shownDb = if (attenuator.automatic) config.attenuationDb else attenuator.manualDb
+                LabeledSlider(
+                    label = stringResource(R.string.attenuator_manual),
+                    valueText = formatDb(shownDb, locale),
+                    value = shownDb.toFloat(),
+                    onValueChange = { setAttenuator(attenuator.copy(manualDb = AttenuatorLimits.roundDb(it))) },
+                    valueRange = AttenuatorLimits.MIN_MANUAL_DB..0f,
+                    enabled = !attenuator.automatic
+                )
+            }
+            SectionCard {
+                SwitchRow(
+                    title = stringResource(R.string.limiter_title),
+                    subtitle = stringResource(R.string.limiter_subtitle),
+                    checked = limiter.enabled,
+                    onCheckedChange = { setLimiter(limiter.copy(enabled = it)) }
+                )
+                LabeledSlider(
+                    label = stringResource(R.string.limiter_threshold),
+                    valueText = formatDb(limiter.thresholdDb, locale),
+                    value = limiter.thresholdDb.toFloat(),
+                    onValueChange = { setLimiter(limiter.copy(thresholdDb = AttenuatorLimits.roundDb(it))) },
+                    valueRange = AttenuatorLimits.MIN_THRESHOLD_DB..0f,
+                    enabled = limiter.enabled
+                )
+                LabeledSlider(
+                    label = stringResource(R.string.limiter_attack),
+                    valueText = formatMs(limiter.attackMs, locale),
+                    value = limiter.attackMs.toFloat(),
+                    onValueChange = { setLimiter(limiter.copy(attackMs = AttenuatorLimits.roundMs(it))) },
+                    valueRange = AttenuatorLimits.MIN_ATTACK_MS..AttenuatorLimits.MAX_ATTACK_MS,
+                    enabled = limiter.enabled
+                )
+                LabeledSlider(
+                    label = stringResource(R.string.limiter_release),
+                    valueText = formatMs(limiter.releaseMs, locale),
+                    value = limiter.releaseMs.toFloat(),
+                    onValueChange = { setLimiter(limiter.copy(releaseMs = AttenuatorLimits.roundMs(it))) },
+                    valueRange = AttenuatorLimits.MIN_RELEASE_MS..AttenuatorLimits.MAX_RELEASE_MS,
+                    enabled = limiter.enabled
+                )
+            }
+            InfoCard(
+                title = stringResource(R.string.attenuator_tip_title),
+                text = stringResource(R.string.attenuator_tip_text)
+            )
+        }
+    }
+}
+
+/** The highest point of the played curve over both channels, never below 0 dB. */
+fun EngineConfig.peakDb(): Double {
+    var peak = 0.0
+    for (channel in postEqDb.indices) {
+        for (band in 0 until bandCount) {
+            peak = maxOf(peak, (preEqDb[channel][band] + postEqDb[channel][band]).toDouble())
+        }
+    }
+    return peak
+}

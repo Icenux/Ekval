@@ -1,0 +1,205 @@
+package io.github.icenux.ekval.ui.settings
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.icenux.ekval.R
+import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.model.ThemeChoice
+import io.github.icenux.ekval.ui.MainViewModel
+import io.github.icenux.ekval.ui.components.LinkRow
+import io.github.icenux.ekval.ui.components.SectionCard
+import io.github.icenux.ekval.ui.components.SectionHeading
+import io.github.icenux.ekval.ui.components.SwitchRow
+import io.github.icenux.ekval.ui.theme.Palette
+import io.github.icenux.ekval.ui.theme.paletteFor
+
+private val selectableThemes = listOf(ThemeChoice.LIGHT, ThemeChoice.AMOLED, ThemeChoice.SAHARA, ThemeChoice.AQUA)
+
+private val ThemeChoice.labelRes: Int
+    get() = when (this) {
+        ThemeChoice.SYSTEM -> R.string.theme_system
+        ThemeChoice.LIGHT -> R.string.theme_light
+        ThemeChoice.AMOLED -> R.string.theme_amoled
+        ThemeChoice.SAHARA -> R.string.theme_sahara
+        ThemeChoice.AQUA -> R.string.theme_aqua
+    }
+
+@Composable
+fun SettingsScreen(viewModel: MainViewModel, onOpenService: () -> Unit) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val current = settings ?: Settings()
+    val systemDark = isSystemInDarkTheme()
+    // With "follow system" the card of the theme in use is marked.
+    val shown = if (current.theme == ThemeChoice.SYSTEM) {
+        if (systemDark) ThemeChoice.AMOLED else ThemeChoice.LIGHT
+    } else {
+        current.theme
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            stringResource(R.string.tab_settings),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+        )
+        SectionHeading(stringResource(R.string.settings_appearance))
+        Row(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            for (theme in selectableThemes) {
+                ThemeCard(
+                    palette = paletteFor(theme, systemDark),
+                    label = stringResource(theme.labelRes),
+                    selected = theme == shown,
+                    onClick = { viewModel.updateSettings { it.copy(theme = theme) } },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        SectionCard {
+            SwitchRow(
+                title = stringResource(R.string.theme_system),
+                subtitle = stringResource(R.string.theme_system_subtitle),
+                checked = current.theme == ThemeChoice.SYSTEM,
+                onCheckedChange = { follow ->
+                    viewModel.updateSettings { it.copy(theme = if (follow) ThemeChoice.SYSTEM else shown) }
+                },
+                icon = R.drawable.ic_light_mode
+            )
+        }
+        SectionHeading(stringResource(R.string.settings_app))
+        SectionCard {
+            LinkRow(
+                title = stringResource(R.string.service_page_title),
+                subtitle = stringResource(R.string.service_page_subtitle),
+                icon = R.drawable.ic_power_settings_new,
+                onClick = onOpenService
+            )
+        }
+    }
+}
+
+private const val OPAQUE = 0xFF000000
+
+private fun Int.asColor() = Color(OPAQUE or toLong())
+
+/** A small picture of a theme: its background, a curve on a card, and the two accent colours. */
+@Composable
+private fun ThemeCard(palette: Palette, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.95f)
+                .clip(shape)
+                .background(palette.background.asColor())
+                .border(
+                    width = if (selected) 3.dp else 1.dp,
+                    color = if (selected) colors.primary else colors.outlineVariant,
+                    shape = shape
+                )
+                .padding(10.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(28.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(palette.surfaceHigh.asColor())
+                ) {
+                    val path = Path().apply {
+                        moveTo(size.width * 0.1f, size.height * 0.6f)
+                        cubicTo(
+                            size.width * 0.35f,
+                            size.height * 0.1f,
+                            size.width * 0.6f,
+                            size.height * 0.9f,
+                            size.width * 0.9f,
+                            size.height * 0.4f
+                        )
+                    }
+                    drawPath(path, palette.primary.asColor(), style = Stroke(width = 2.dp.toPx()))
+                }
+                Box(
+                    Modifier.fillMaxWidth().height(8.dp).clip(CircleShape)
+                        .background(palette.primaryContainer.asColor())
+                )
+                Box(
+                    Modifier.fillMaxWidth(0.6f).height(8.dp).clip(CircleShape)
+                        .background(palette.secondary.asColor())
+                )
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(22.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}

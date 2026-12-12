@@ -35,7 +35,7 @@ class EqService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createChannel()
+        createChannel(this)
         startForeground(
             NOTIFICATION_ID,
             notification(app.outputs.output.value),
@@ -46,6 +46,7 @@ class EqService : Service() {
         registerReceiver(sessionReceiver, SessionReceiver.filter(), Context.RECEIVER_EXPORTED)
         app.outputs.start()
         app.serviceRunning.value = true
+        app.serviceStartedAt.value = System.currentTimeMillis()
         scope.launch {
             combine(app.settings.settings, app.outputs.output) { settings, output -> settings.enabled to output }
                 .distinctUntilChanged()
@@ -63,22 +64,11 @@ class EqService : Service() {
 
     override fun onDestroy() {
         app.serviceRunning.value = false
+        app.serviceStartedAt.value = null
         app.outputs.stop()
         unregisterReceiver(sessionReceiver)
         scope.cancel()
         super.onDestroy()
-    }
-
-    private fun createChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.notification_channel_service),
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = getString(R.string.notification_channel_service_description)
-            setShowBadge(false)
-        }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     private fun notification(output: OutputType): Notification {
@@ -108,8 +98,21 @@ class EqService : Service() {
 
     companion object {
         private const val TAG = "EqService"
-        private const val CHANNEL_ID = "service"
+        const val CHANNEL_ID = "service"
         private const val NOTIFICATION_ID = 1
+
+        /** Creates the notification channel; the settings page links to it even before the service ran. */
+        fun createChannel(context: Context) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notification_channel_service),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = context.getString(R.string.notification_channel_service_description)
+                setShowBadge(false)
+            }
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
 
         /**
          * Starts the service. Returns false when the system does not allow starting a

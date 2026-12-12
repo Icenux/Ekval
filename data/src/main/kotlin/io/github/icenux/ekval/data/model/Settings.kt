@@ -46,7 +46,9 @@ data class Settings(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val startOnBoot: Boolean = true,
     val attachMode: AttachMode = AttachMode.SESSIONS,
-    val resolution: Resolution = Resolution.BALANCED
+    val resolution: Resolution = Resolution.BALANCED,
+    /** The app has explained and asked for the notification permission once; it does not nag again. */
+    val notificationsAsked: Boolean = false
 ) {
     /** The profile of [output]; an output that was never set up plays without effect. */
     fun profileFor(output: OutputType): Profile = profiles[output] ?: Profile()

@@ -46,6 +46,7 @@ import io.github.icenux.ekval.ui.eq.CorrectionPreviewScreen
 import io.github.icenux.ekval.ui.eq.EqScreen
 import io.github.icenux.ekval.ui.eq.iconRes
 import io.github.icenux.ekval.ui.outputs.OutputsScreen
+import io.github.icenux.ekval.ui.presets.PresetsScreen
 import io.github.icenux.ekval.ui.settings.ServiceScreen
 import io.github.icenux.ekval.ui.settings.SettingsScreen
 
@@ -114,10 +115,12 @@ private fun NavGraphBuilder.eqTab(navController: NavHostController, viewModel: M
             EqScreen(
                 viewModel,
                 onOpenAttenuator = { navController.navigate(Routes.ATTENUATOR) },
-                onOpenPreview = { navController.navigate(Routes.CORRECTION_PREVIEW) }
+                onOpenPreview = { navController.navigate(Routes.CORRECTION_PREVIEW) },
+                onOpenPresets = { navController.navigate(Routes.PRESETS) }
             )
         }
         page(Routes.ATTENUATOR) { AttenuatorScreen(viewModel, onBack = { navController.popBackStack() }) }
+        page(Routes.PRESETS) { PresetsScreen(viewModel, onBack = { navController.popBackStack() }) }
         composable(Routes.CORRECTION_PREVIEW) {
             CorrectionPreviewScreen(viewModel, onDone = { navController.popBackStack(Routes.EQ, inclusive = false) })
         }

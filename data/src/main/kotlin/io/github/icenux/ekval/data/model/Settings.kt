@@ -31,9 +31,18 @@ enum class Resolution(val frameDurationMs: Float) {
     MOST_PRECISE(160f)
 }
 
-/** A named, reusable copy of a profile. */
+/**
+ * A named, reusable copy of a profile. [includesEffects] says whether loading it also sets the
+ * effects (today the balance); otherwise the output keeps its own.
+ */
 @Serializable
-data class Preset(val id: String, val name: String, val profile: Profile)
+data class Preset(val id: String, val name: String, val profile: Profile, val includesEffects: Boolean = true) {
+    /** The profile of an output after loading this preset onto [current]. */
+    fun appliedTo(current: Profile): Profile = if (includesEffects) profile else profile.copy(balance = current.balance)
+
+    /** Loading would replace a headphone correction that differs from the one in [current]. */
+    fun changesCorrection(current: Profile): Boolean = profile.correction != current.correction
+}
 
 /** Everything the app remembers. */
 @Serializable

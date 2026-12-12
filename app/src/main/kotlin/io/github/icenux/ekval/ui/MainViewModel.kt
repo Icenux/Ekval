@@ -11,14 +11,19 @@ import io.github.icenux.ekval.audio.dsp.composeEngineConfig
 import io.github.icenux.ekval.audio.engine.BackendState
 import io.github.icenux.ekval.data.autoeq.ImportError
 import io.github.icenux.ekval.data.autoeq.ImportException
+import io.github.icenux.ekval.data.model.BuiltInPreset
 import io.github.icenux.ekval.data.model.Correction
 import io.github.icenux.ekval.data.model.OutputType
+import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Resolution
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.service.EqService
 import io.github.icenux.ekval.ui.eq.CorrectionCandidate
 import io.github.icenux.ekval.ui.eq.readCorrectionFile
+import io.github.icenux.ekval.ui.presets.PresetImport
+import io.github.icenux.ekval.ui.presets.readPresetFile
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -95,6 +100,42 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
         val chosen = candidate.value ?: return
         editProfile { it.copy(correction = Correction(name = chosen.name, source = chosen.source)) }
         candidate.value = null
+    }
+
+    /** Saves the current output's profile as a new preset and returns it. */
+    fun savePreset(name: String, includeEffects: Boolean): Preset {
+        val preset = Preset(UUID.randomUUID().toString(), name.trim(), profile.value, includeEffects)
+        updateSettings { it.copy(presets = it.presets + preset) }
+        return preset
+    }
+
+    /** Loads [preset] onto the current output. */
+    fun loadPreset(preset: Preset) = editProfile { preset.appliedTo(it) }
+
+    fun loadBuiltIn(preset: BuiltInPreset) = editProfile { preset.appliedTo(it) }
+
+    fun renamePreset(id: String, name: String) = updateSettings { settings ->
+        settings.copy(presets = settings.presets.map { if (it.id == id) it.copy(name = name.trim()) else it })
+    }
+
+    fun deletePreset(id: String) = updateSettings { settings ->
+        settings.copy(
+            presets = settings.presets.filterNot {
+                it.id ==
+                    id
+            }
+        )
+    }
+
+    /** Adds a preset from a file; an imported preset gets its own id so it never replaces another. */
+    fun importPreset(uri: Uri, onResult: (PresetImport) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { readPresetFile(app.contentResolver, uri) }
+            if (result is PresetImport.Added) {
+                updateSettings { it.copy(presets = it.presets + result.preset.copy(id = UUID.randomUUID().toString())) }
+            }
+            onResult(result)
+        }
     }
 
     /** The engine shape the current settings use; the preview realises corrections with it. */

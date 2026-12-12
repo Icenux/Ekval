@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
+import io.github.icenux.ekval.data.model.Channel
 import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
@@ -178,11 +179,12 @@ private fun CopyButton(sources: List<OutputType>, onCopyFrom: (OutputType) -> Un
 private fun profileSummary(profile: Profile?): String {
     if (profile == null) return stringResource(R.string.outputs_not_set)
     val correction = profile.correction?.takeIf { it.enabled }?.name ?: stringResource(R.string.outputs_no_correction)
-    val nodes = profile.postEq.left.size + if (profile.postEq.linked) 0 else profile.postEq.right.size
-    val bands = if (nodes == 0) {
+    val eq = profile.postEq
+    val flat = Channel.entries.all { channel -> eq.gainsFor(channel).all { it == 0.0 } }
+    val bands = if (flat) {
         stringResource(R.string.outputs_flat)
     } else {
-        pluralStringResource(R.plurals.outputs_bands, nodes, nodes)
+        pluralStringResource(R.plurals.outputs_bands, eq.bands.count, eq.bands.count)
     }
     return stringResource(R.string.outputs_summary, correction, bands)
 }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -69,7 +70,12 @@ import kotlin.math.abs
 import kotlin.math.ln
 
 @Composable
-fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPreview: () -> Unit) {
+fun EqScreen(
+    viewModel: MainViewModel,
+    onOpenAttenuator: () -> Unit,
+    onOpenPreview: () -> Unit,
+    onOpenPresets: () -> Unit
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val output by viewModel.output.collectAsStateWithLifecycle()
     val backend by viewModel.backend.collectAsStateWithLifecycle()
@@ -100,7 +106,7 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrevi
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        MainSwitchHeader(viewModel, current, output, backend)
+        MainSwitchHeader(viewModel, current, output, backend, onOpenPresets)
         if (current.enabled && backend.hasFailure) {
             InfoCard(
                 title = stringResource(R.string.eq_not_attached_title),
@@ -165,7 +171,13 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrevi
 }
 
 @Composable
-private fun MainSwitchHeader(viewModel: MainViewModel, settings: Settings, output: OutputType, backend: BackendState) {
+private fun MainSwitchHeader(
+    viewModel: MainViewModel,
+    settings: Settings,
+    output: OutputType,
+    backend: BackendState,
+    onOpenPresets: () -> Unit
+) {
     val context = LocalContext.current
     var explain by rememberSaveable { mutableStateOf(false) }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -197,6 +209,10 @@ private fun MainSwitchHeader(viewModel: MainViewModel, settings: Settings, outpu
                 )
             }
         }
+        IconButton(onClick = onOpenPresets) {
+            Icon(painterResource(R.drawable.ic_bookmark), stringResource(R.string.presets_title))
+        }
+        Spacer(Modifier.width(8.dp))
         val switchLabel = stringResource(R.string.main_switch)
         Switch(
             checked = settings.enabled,

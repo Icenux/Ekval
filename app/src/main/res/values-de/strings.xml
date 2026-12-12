@@ -94,12 +94,24 @@
     <string name="service_battery_granted">Erlaubt</string>
     <string name="service_why_notification">Warum eine Benachrichtigung?</string>
     <string name="service_why_notification_text">Android verlangt eine dauerhafte Benachrichtigung, solange ein Dienst einen Effekt aktiv hält. Ausblenden kannst du sie in den Systemeinstellungen der Benachrichtigung.</string>
-    <string name="effects_empty_title">Noch keine Effekte</string>
-    <string name="effects_empty_text">Bass Boost, Kompressor, Hall und die anderen Effekte kommen in einer späteren Version.</string>
     <string name="outputs_current">Aktuelle Ausgabe: %1$s</string>
     <string name="outputs_empty_text">Jede Ausgabeart hat ihren eigenen EQ, Ekval wechselt selbst zwischen ihnen. Das Bearbeiten des Profils einer anderen Ausgabe kommt in einer späteren Version.</string>
     <plurals name="eq_bands_used">
         <item quantity="one">%1$d von %2$d Band belegt</item>
         <item quantity="other">%1$d von %2$d Bändern belegt</item>
     </plurals>
+    <string name="effects_profile_of">Profil: %1$s</string>
+    <string name="effects_group_space">Raum und Balance</string>
+    <string name="panorama_title">Balance</string>
+    <string name="panorama_description">Balance zwischen linkem und rechtem Kanal, etwa bei ungleichem Gehör oder unausgewogenen Kopfhörern.</string>
+    <string name="panorama_left_level">L  %1$d %%</string>
+    <string name="panorama_right_level">R  %1$d %%</string>
+    <string name="panorama_left_short">L</string>
+    <string name="panorama_right_short">R</string>
+    <string name="panorama_centre">Mitte</string>
+    <string name="panorama_to_left">Nach links</string>
+    <string name="panorama_to_right">Nach rechts</string>
+    <string name="panorama_slider">Position</string>
+    <string name="panorama_reset">Zentrieren</string>
+    <string name="panorama_summary">%1$s · L %2$d %% · R %3$d %%</string>
 </resources>

@@ -97,12 +97,24 @@
     <string name="service_battery_granted">Allowed</string>
     <string name="service_why_notification">Why a notification?</string>
     <string name="service_why_notification_text">Android requires a lasting notification while a service keeps an effect on. You can hide it in the system settings of the notification.</string>
-    <string name="effects_empty_title">No effects yet</string>
-    <string name="effects_empty_text">Bass boost, compressor, reverb and the other effects arrive in a later version.</string>
     <string name="outputs_current">Now playing through: %1$s</string>
     <string name="outputs_empty_text">Every kind of output keeps its own EQ, and Ekval switches between them on its own. Editing the profile of another output arrives in a later version.</string>
     <plurals name="eq_bands_used">
         <item quantity="one">%1$d of %2$d band used</item>
         <item quantity="other">%1$d of %2$d bands used</item>
     </plurals>
+    <string name="effects_profile_of">Profile: %1$s</string>
+    <string name="effects_group_space">Space and balance</string>
+    <string name="panorama_title">Balance</string>
+    <string name="panorama_description">Balance between the left and right channel, for example for uneven hearing or headphones.</string>
+    <string name="panorama_left_level">L  %1$d %%</string>
+    <string name="panorama_right_level">R  %1$d %%</string>
+    <string name="panorama_left_short">L</string>
+    <string name="panorama_right_short">R</string>
+    <string name="panorama_centre">Centre</string>
+    <string name="panorama_to_left">Towards left</string>
+    <string name="panorama_to_right">Towards right</string>
+    <string name="panorama_slider">Position</string>
+    <string name="panorama_reset">Centre</string>
+    <string name="panorama_summary">%1$s · L %2$d %% · R %3$d %%</string>
 </resources>

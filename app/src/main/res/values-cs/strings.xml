@@ -96,8 +96,6 @@
     <string name="service_battery_granted">Povoleno</string>
     <string name="service_why_notification">Proč notifikace?</string>
     <string name="service_why_notification_text">Android vyžaduje trvalou notifikaci, dokud služba drží efekt zapnutý. Skrýt ji jde v systémovém nastavení notifikace.</string>
-    <string name="effects_empty_title">Zatím žádné efekty</string>
-    <string name="effects_empty_text">Bass Boost, kompresor, reverb a další efekty přibudou v další verzi.</string>
     <string name="outputs_current">Teď hraje: %1$s</string>
     <string name="outputs_empty_text">Každý typ výstupu má vlastní EQ a Ekval mezi nimi přepíná sám. Úprava profilu jiného výstupu přibude v další verzi.</string>
     <plurals name="eq_bands_used">
@@ -106,4 +104,18 @@
         <item quantity="many">Využito %1$d z %2$d pásem</item>
         <item quantity="other">Využito %1$d z %2$d pásem</item>
     </plurals>
+    <string name="effects_profile_of">Profil: %1$s</string>
+    <string name="effects_group_space">Prostor a vyvážení</string>
+    <string name="panorama_title">Panorama</string>
+    <string name="panorama_description">Vyvážení levého a pravého kanálu, třeba při rozdílném sluchu nebo nevyvážených sluchátkách.</string>
+    <string name="panorama_left_level">L  %1$d %%</string>
+    <string name="panorama_right_level">P  %1$d %%</string>
+    <string name="panorama_left_short">L</string>
+    <string name="panorama_right_short">P</string>
+    <string name="panorama_centre">Střed</string>
+    <string name="panorama_to_left">Doleva</string>
+    <string name="panorama_to_right">Doprava</string>
+    <string name="panorama_slider">Poloha</string>
+    <string name="panorama_reset">Vycentrovat</string>
+    <string name="panorama_summary">%1$s · L %2$d %% · P %3$d %%</string>
 </resources>

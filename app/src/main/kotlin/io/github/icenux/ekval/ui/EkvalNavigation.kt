@@ -39,8 +39,9 @@ import androidx.navigation.navDeepLink
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.attenuator.AttenuatorScreen
-import io.github.icenux.ekval.ui.components.EmptyState
 import io.github.icenux.ekval.ui.components.InfoCard
+import io.github.icenux.ekval.ui.effects.EffectsScreen
+import io.github.icenux.ekval.ui.effects.PanoramaScreen
 import io.github.icenux.ekval.ui.eq.EqScreen
 import io.github.icenux.ekval.ui.eq.iconRes
 import io.github.icenux.ekval.ui.settings.ServiceScreen
@@ -89,7 +90,8 @@ fun EkvalNavigation(viewModel: MainViewModel) {
         ) {
             eqTab(navController, viewModel)
             navigation(startDestination = Routes.EFFECTS, route = Routes.EFFECTS_TAB) {
-                page(Routes.EFFECTS) { EffectsPlaceholder() }
+                page(Routes.EFFECTS) { EffectsScreen(viewModel, onOpen = { navController.navigate(it) }) }
+                page(Routes.PANORAMA) { PanoramaScreen(viewModel, onBack = { navController.popBackStack() }) }
             }
             navigation(startDestination = Routes.OUTPUTS, route = Routes.OUTPUTS_TAB) {
                 page(Routes.OUTPUTS) { OutputsPlaceholder(viewModel) }
@@ -153,17 +155,6 @@ private fun TabPage(@StringRes title: Int, content: @Composable () -> Unit) {
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
         )
         content()
-    }
-}
-
-@Composable
-private fun EffectsPlaceholder() {
-    TabPage(R.string.tab_effects) {
-        EmptyState(
-            icon = R.drawable.ic_graphic_eq,
-            title = stringResource(R.string.effects_empty_title),
-            text = stringResource(R.string.effects_empty_text)
-        )
     }
 }
 

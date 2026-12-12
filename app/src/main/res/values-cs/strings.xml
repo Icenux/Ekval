@@ -96,8 +96,6 @@
     <string name="service_battery_granted">Povoleno</string>
     <string name="service_why_notification">Proč notifikace?</string>
     <string name="service_why_notification_text">Android vyžaduje trvalou notifikaci, dokud služba drží efekt zapnutý. Skrýt ji jde v systémovém nastavení notifikace.</string>
-    <string name="outputs_current">Teď hraje: %1$s</string>
-    <string name="outputs_empty_text">Každý typ výstupu má vlastní EQ a Ekval mezi nimi přepíná sám. Úprava profilu jiného výstupu přibude v další verzi.</string>
     <plurals name="eq_bands_used">
         <item quantity="one">Využito %1$d z %2$d pásma</item>
         <item quantity="few">Využito %1$d z %2$d pásem</item>
@@ -127,4 +125,22 @@
     <string name="notification_off_title">Ekval je vypnutý</string>
     <string name="notification_off_text">Zapnout ho můžeš tady nebo dlaždicí v rychlém nastavení.</string>
     <string name="notification_action_turn_on">Zapnout</string>
+    <string name="outputs_intro">Každý typ výstupu má vlastní EQ a efekty. Ekval přepne na profil výstupu, který právě hraje.</string>
+    <string name="outputs_playing_now">Právě hraje</string>
+    <string name="outputs_edit">Upravit EQ</string>
+    <string name="outputs_copy_from">Kopírovat z…</string>
+    <string name="outputs_reset">Resetovat</string>
+    <string name="outputs_reset_title">Resetovat %1$s?</string>
+    <string name="outputs_reset_text">EQ, korekce sluchátek a efekty tohoto výstupu se smažou. Výstup pak hraje bez úprav.</string>
+    <string name="outputs_reset_confirm">Resetovat</string>
+    <string name="outputs_not_set">Nenastaveno, hraje bez úprav</string>
+    <string name="outputs_no_correction">Bez korekce sluchátek</string>
+    <string name="outputs_flat">EQ rovně</string>
+    <string name="outputs_summary">%1$s · %2$s</string>
+    <plurals name="outputs_bands">
+        <item quantity="one">%d pásmo EQ</item>
+        <item quantity="few">%d pásma EQ</item>
+        <item quantity="many">%d pásma EQ</item>
+        <item quantity="other">%d pásem EQ</item>
+    </plurals>
 </resources>

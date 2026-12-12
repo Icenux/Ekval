@@ -94,8 +94,6 @@
     <string name="service_battery_granted">Erlaubt</string>
     <string name="service_why_notification">Warum eine Benachrichtigung?</string>
     <string name="service_why_notification_text">Android verlangt eine dauerhafte Benachrichtigung, solange ein Dienst einen Effekt aktiv hält. Ausblenden kannst du sie in den Systemeinstellungen der Benachrichtigung.</string>
-    <string name="outputs_current">Aktuelle Ausgabe: %1$s</string>
-    <string name="outputs_empty_text">Jede Ausgabeart hat ihren eigenen EQ, Ekval wechselt selbst zwischen ihnen. Das Bearbeiten des Profils einer anderen Ausgabe kommt in einer späteren Version.</string>
     <plurals name="eq_bands_used">
         <item quantity="one">%1$d von %2$d Band belegt</item>
         <item quantity="other">%1$d von %2$d Bändern belegt</item>
@@ -123,4 +121,20 @@
     <string name="notification_off_title">Ekval ist aus</string>
     <string name="notification_off_text">Du kannst es hier oder mit der Schnelleinstellungs-Kachel wieder einschalten.</string>
     <string name="notification_action_turn_on">Einschalten</string>
+    <string name="outputs_intro">Jeder Ausgabetyp hat eigenen EQ und eigene Effekte. Ekval wechselt zum Profil des Ausgangs, der gerade spielt.</string>
+    <string name="outputs_playing_now">Spielt gerade</string>
+    <string name="outputs_edit">EQ bearbeiten</string>
+    <string name="outputs_copy_from">Kopieren von…</string>
+    <string name="outputs_reset">Zurücksetzen</string>
+    <string name="outputs_reset_title">%1$s zurücksetzen?</string>
+    <string name="outputs_reset_text">EQ, Kopfhörerkorrektur und Effekte dieses Ausgangs werden entfernt. Er spielt dann ohne Effekt.</string>
+    <string name="outputs_reset_confirm">Zurücksetzen</string>
+    <string name="outputs_not_set">Nicht eingerichtet, spielt ohne Effekt</string>
+    <string name="outputs_no_correction">Ohne Kopfhörerkorrektur</string>
+    <string name="outputs_flat">EQ linear</string>
+    <string name="outputs_summary">%1$s · %2$s</string>
+    <plurals name="outputs_bands">
+        <item quantity="one">%d EQ-Band</item>
+        <item quantity="other">%d EQ-Bänder</item>
+    </plurals>
 </resources>

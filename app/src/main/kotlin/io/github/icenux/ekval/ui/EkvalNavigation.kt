@@ -44,6 +44,7 @@ import io.github.icenux.ekval.ui.effects.EffectsScreen
 import io.github.icenux.ekval.ui.effects.PanoramaScreen
 import io.github.icenux.ekval.ui.eq.EqScreen
 import io.github.icenux.ekval.ui.eq.iconRes
+import io.github.icenux.ekval.ui.outputs.OutputsScreen
 import io.github.icenux.ekval.ui.settings.ServiceScreen
 import io.github.icenux.ekval.ui.settings.SettingsScreen
 
@@ -94,7 +95,7 @@ fun EkvalNavigation(viewModel: MainViewModel) {
                 page(Routes.PANORAMA) { PanoramaScreen(viewModel, onBack = { navController.popBackStack() }) }
             }
             navigation(startDestination = Routes.OUTPUTS, route = Routes.OUTPUTS_TAB) {
-                page(Routes.OUTPUTS) { OutputsPlaceholder(viewModel) }
+                page(Routes.OUTPUTS) { OutputsScreen(viewModel, onOpenEq = { navController.openTab(Routes.EQ_TAB) }) }
             }
             navigation(startDestination = Routes.SETTINGS, route = Routes.SETTINGS_TAB) {
                 page(Routes.SETTINGS) {
@@ -137,35 +138,5 @@ private fun FollowNewIntents(navController: NavHostController) {
         val listener = Consumer<android.content.Intent> { navController.handleDeepLink(it) }
         activity.addOnNewIntentListener(listener)
         onDispose { activity.removeOnNewIntentListener(listener) }
-    }
-}
-
-@Composable
-private fun TabPage(@StringRes title: Int, content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(16.dp)
-    ) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
-        )
-        content()
-    }
-}
-
-@Composable
-private fun OutputsPlaceholder(viewModel: MainViewModel) {
-    val output by viewModel.output.collectAsStateWithLifecycle()
-    TabPage(R.string.tab_outputs) {
-        InfoCard(
-            title = stringResource(R.string.outputs_current, stringResource(output.labelRes)),
-            text = stringResource(R.string.outputs_empty_text),
-            icon = output.iconRes
-        )
     }
 }

@@ -97,8 +97,6 @@
     <string name="service_battery_granted">Allowed</string>
     <string name="service_why_notification">Why a notification?</string>
     <string name="service_why_notification_text">Android requires a lasting notification while a service keeps an effect on. You can hide it in the system settings of the notification.</string>
-    <string name="outputs_current">Now playing through: %1$s</string>
-    <string name="outputs_empty_text">Every kind of output keeps its own EQ, and Ekval switches between them on its own. Editing the profile of another output arrives in a later version.</string>
     <plurals name="eq_bands_used">
         <item quantity="one">%1$d of %2$d band used</item>
         <item quantity="other">%1$d of %2$d bands used</item>
@@ -126,4 +124,20 @@
     <string name="notification_off_title">Ekval is off</string>
     <string name="notification_off_text">Turn it on again here or with the quick settings tile.</string>
     <string name="notification_action_turn_on">Turn on</string>
+    <string name="outputs_intro">Each output type has its own EQ and effects. Ekval switches to the profile of the output that plays.</string>
+    <string name="outputs_playing_now">Playing now</string>
+    <string name="outputs_edit">Edit EQ</string>
+    <string name="outputs_copy_from">Copy from…</string>
+    <string name="outputs_reset">Reset</string>
+    <string name="outputs_reset_title">Reset %1$s?</string>
+    <string name="outputs_reset_text">The EQ, headphone correction and effects of this output are removed. It then plays without effect.</string>
+    <string name="outputs_reset_confirm">Reset</string>
+    <string name="outputs_not_set">Not set up, plays without effect</string>
+    <string name="outputs_no_correction">No headphone correction</string>
+    <string name="outputs_flat">flat EQ</string>
+    <string name="outputs_summary">%1$s · %2$s</string>
+    <plurals name="outputs_bands">
+        <item quantity="one">%d EQ band</item>
+        <item quantity="other">%d EQ bands</item>
+    </plurals>
 </resources>

@@ -23,6 +23,8 @@ class DynamicsProcessingEffect(session: Int, shape: EffectShape) : EngineEffect 
         ).setPreferredFrameDuration(shape.frameDurationMs).build()
     )
 
+    override val channelCount: Int = effect.channelCount
+
     override fun setInputGain(channel: Int, gainDb: Float) {
         effect.setInputGainbyChannel(channel, gainDb)
     }

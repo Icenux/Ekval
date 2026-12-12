@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.icenux.ekval"
-        minSdk = 35
+        minSdk = 33
         targetSdk = 37
         versionCode = appBuild
         versionName = (findProperty("ekval.version") as String?) ?: "0.0.0-dev"

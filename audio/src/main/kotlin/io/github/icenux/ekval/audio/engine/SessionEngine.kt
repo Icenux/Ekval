@@ -1,6 +1,5 @@
 package io.github.icenux.ekval.audio.engine
 
-import io.github.icenux.ekval.audio.dsp.CHANNEL_COUNT
 import io.github.icenux.ekval.audio.dsp.EngineConfig
 import io.github.icenux.ekval.audio.dsp.LimiterConfig
 
@@ -47,19 +46,22 @@ internal class SessionEngine(
         created.setOnLost(onLost)
         effect = created
         shape = wanted
-        inputGain = FloatArray(CHANNEL_COUNT) { Float.NaN }
+        val channels = created.channelCount
+        inputGain = FloatArray(channels) { Float.NaN }
         cutoffs = FloatArray(wanted.bandCount) { Float.NaN }
-        gains = EqStage.entries.associateWith { Array(CHANNEL_COUNT) { FloatArray(wanted.bandCount) { Float.NaN } } }
+        gains = EqStage.entries.associateWith { Array(channels) { FloatArray(wanted.bandCount) { Float.NaN } } }
         limiter = null
         enabled = null
         return created
     }
 
     private fun push(target: EngineEffect, config: EngineConfig) {
-        for (channel in 0 until CHANNEL_COUNT) {
-            if (inputGain[channel] != config.inputGainDb[channel]) {
-                target.setInputGain(channel, config.inputGainDb[channel])
-                inputGain[channel] = config.inputGainDb[channel]
+        // Every channel the effect processes is set; a channel left out would play unchanged.
+        for (channel in inputGain.indices) {
+            val gain = config.inputGainDb[sourceChannel(channel, inputGain.size)]
+            if (inputGain[channel] != gain) {
+                target.setInputGain(channel, gain)
+                inputGain[channel] = gain
             }
         }
         pushStage(target, EqStage.PRE, config.cutoffsHz, config.preEqDb)
@@ -73,9 +75,10 @@ internal class SessionEngine(
 
     private fun pushStage(target: EngineEffect, stage: EqStage, wantedCutoffs: FloatArray, wanted: Array<FloatArray>) {
         val sent = gains.getValue(stage)
-        for (channel in 0 until CHANNEL_COUNT) {
+        for (channel in sent.indices) {
+            val source = wanted[sourceChannel(channel, sent.size)]
             for (band in wantedCutoffs.indices) {
-                val gain = wanted[channel][band]
+                val gain = source[band]
                 if (sent[channel][band] != gain || cutoffs[band] != wantedCutoffs[band]) {
                     target.setEqBand(stage, channel, band, wantedCutoffs[band], gain)
                     sent[channel][band] = gain

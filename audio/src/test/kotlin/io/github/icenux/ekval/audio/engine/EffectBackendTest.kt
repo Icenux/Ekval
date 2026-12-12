@@ -20,7 +20,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EffectBackendTest {
-    private class FakeEffect(val session: Int, val shape: EffectShape) : EngineEffect {
+    private class FakeEffect(val session: Int, val shape: EffectShape, override val channelCount: Int) : EngineEffect {
         val inputGain = HashMap<Int, Float>()
         val bands = HashMap<Triple<EqStage, Int, Int>, Pair<Float, Float>>()
         var lastLimiter: LimiterConfig? = null
@@ -70,13 +70,14 @@ class EffectBackendTest {
     private class FakeFactory : EngineEffectFactory {
         val created = ArrayList<FakeEffect>()
         var failures = 0
+        var channels = 2
 
         override fun create(session: Int, shape: EffectShape): EngineEffect {
             if (failures > 0) {
                 failures--
                 error("Cannot initialize effect engine Error: -3")
             }
-            return FakeEffect(session, shape).also { created.add(it) }
+            return FakeEffect(session, shape, channels).also { created.add(it) }
         }
 
         fun live(session: Int): FakeEffect = created.last { it.session == session && !it.released }
@@ -264,5 +265,45 @@ class EffectBackendTest {
             }.values.maxOf { it.second }
         )
         assertEquals(mapOf(7 to SessionStatus.ATTACHED), backend.state.value.sessions)
+    }
+
+    @Test
+    fun everyChannelOfAMultichannelOutputIsSet() = runTest {
+        val factory = FakeFactory().apply { channels = 4 }
+        val backend = backend(factory)
+        val split = composeEngineConfig(
+            Profile(
+                postEq = PostEq(
+                    linked = false,
+                    left = listOf(EqNode(1000.0, 6.0)),
+                    right = listOf(EqNode(1000.0, -6.0))
+                ),
+                balance = 0.5
+            ),
+            spec
+        )
+        backend.setSessions(setOf(7))
+        backend.update(split, active = true)
+        runCurrent()
+        val effect = factory.live(7)
+        assertEquals(split.bandCount * 2 * 4, effect.bands.size)
+        val band = split.bandCount / 2
+        for (channel in 0 until 4) {
+            val source = channel % 2
+            assertEquals(split.inputGainDb[source], effect.inputGain[channel])
+            assertEquals(split.postEqDb[source][band], effect.bands[Triple(EqStage.POST, channel, band)]!!.second)
+        }
+    }
+
+    @Test
+    fun aMonoOutputPlaysTheLeftSettings() = runTest {
+        val factory = FakeFactory().apply { channels = 1 }
+        val backend = backend(factory)
+        backend.setSessions(setOf(7))
+        backend.update(boosted, active = true)
+        runCurrent()
+        val effect = factory.live(7)
+        assertEquals(boosted.bandCount * 2, effect.bands.size)
+        assertEquals(boosted.inputGainDb[0], effect.inputGain[0])
     }
 }

@@ -9,6 +9,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import io.github.icenux.ekval.MainActivity
@@ -36,11 +37,13 @@ class EqService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel(this)
-        startForeground(
-            NOTIFICATION_ID,
-            notification(app.outputs.output.value),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        )
+        val notification = notification(app.outputs.output.value)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            // Android 13 has no service types that need declaring; the plain call is enough there.
+            startForeground(NOTIFICATION_ID, notification)
+        }
         // Most players send the session broadcasts without naming a receiver, and those only
         // reach receivers registered at run time.
         registerReceiver(sessionReceiver, SessionReceiver.filter(), Context.RECEIVER_EXPORTED)

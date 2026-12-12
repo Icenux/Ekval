@@ -2,3 +2,10 @@ Ekval
 Copyright 2026 Lukas
 
 Licensed under the Apache License, Version 2.0.
+
+This product bundles third-party material:
+
+- Roboto (app/src/main/res/font/roboto.ttf), Copyright 2011 The Roboto Project Authors,
+  licensed under the SIL Open Font License, Version 1.1.
+- Material Symbols Rounded icons (app/src/main/res/drawable/ic_*.xml), Copyright Google LLC,
+  licensed under the Apache License, Version 2.0.

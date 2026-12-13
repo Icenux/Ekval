@@ -4,8 +4,8 @@ import android.media.AudioDeviceInfo
 import io.github.icenux.ekval.data.model.OutputType
 
 /**
- * Sorts the platform's audio device types into the four outputs the app keeps profiles for.
- * Individual devices are deliberately not told apart: no names or addresses are read.
+ * Sorts the platform's audio device types into the four kinds of output. Bluetooth and USB
+ * devices are told apart further by name and address, see [io.github.icenux.ekval.data.model.OutputDevice].
  */
 fun outputTypeOf(deviceType: Int): OutputType = when (deviceType) {
     AudioDeviceInfo.TYPE_WIRED_HEADSET,
@@ -39,6 +39,10 @@ fun outputTypeOf(deviceType: Int): OutputType = when (deviceType) {
  * win over the speaker, because that is what the listener hears.
  */
 fun outputTypeOf(deviceTypes: List<Int>): OutputType =
-    deviceTypes.map(::outputTypeOf).minByOrNull { PRIORITY.indexOf(it) } ?: OutputType.SPEAKER
+    preferred(deviceTypes) { it }?.let(::outputTypeOf) ?: OutputType.SPEAKER
+
+/** The device of [devices] the listener hears, by the same order as [outputTypeOf]. */
+fun <T> preferred(devices: List<T>, deviceType: (T) -> Int): T? =
+    devices.minByOrNull { PRIORITY.indexOf(outputTypeOf(deviceType(it))) }
 
 private val PRIORITY = listOf(OutputType.BLUETOOTH, OutputType.USB, OutputType.WIRED, OutputType.SPEAKER)

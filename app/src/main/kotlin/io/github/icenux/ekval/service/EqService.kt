@@ -15,6 +15,7 @@ import android.util.Log
 import io.github.icenux.ekval.MainActivity
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.app
+import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.OutputType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +77,7 @@ class EqService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(output: OutputType): Notification {
+    private fun notification(output: OutputDevice): Notification {
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -86,7 +87,9 @@ class EqService : Service() {
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_service_title))
-            .setContentText(getString(R.string.notification_service_text, getString(output.labelRes)))
+            .setContentText(
+                getString(R.string.notification_service_text, output.name ?: getString(output.type.labelRes))
+            )
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

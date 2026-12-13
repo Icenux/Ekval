@@ -88,7 +88,7 @@
     <string name="notification_off_title">Ekval ist aus</string>
     <string name="notification_off_text">Du kannst es hier oder mit der Schnelleinstellungs-Kachel wieder einschalten.</string>
     <string name="notification_action_turn_on">Einschalten</string>
-    <string name="outputs_intro">Jeder Ausgabetyp hat eigenen Equalizer und eigene Effekte. Ekval wechselt zum Profil des Ausgangs, der gerade spielt.</string>
+    <string name="outputs_intro">Jeder Ausgabetyp und jedes Bluetooth- oder USB-Gerät hat eigenen Equalizer und eigene Effekte. Ekval wechselt zu dem, das gerade spielt.</string>
     <string name="outputs_playing_now">Spielt gerade</string>
     <string name="outputs_edit">Equalizer bearbeiten</string>
     <string name="outputs_copy_from">Kopieren von…</string>
@@ -161,4 +161,8 @@
     <string name="eq_exact_set">Festlegen</string>
     <string name="eq_mono">Mono</string>
     <string name="eq_stereo">Stereo</string>
+    <string name="outputs_forget">Vergessen</string>
+    <string name="outputs_forget_title">%1$s vergessen?</string>
+    <string name="outputs_forget_text">Beim nächsten Mal spielt das Gerät mit den Einstellungen seines Ausgabetyps.</string>
+    <string name="outputs_for_new_devices">Für neue Geräte · %1$s</string>
 </resources>

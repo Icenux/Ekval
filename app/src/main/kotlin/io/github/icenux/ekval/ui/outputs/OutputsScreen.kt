@@ -1,5 +1,6 @@
 package io.github.icenux.ekval.ui.outputs
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,8 +48,9 @@ import io.github.icenux.ekval.ui.components.CardShape
 import io.github.icenux.ekval.ui.eq.iconRes
 
 /**
- * The Outputs tab: one profile per output type. The EQ and Effects tabs always edit the profile
- * of the output that plays now; here the profiles can be compared, copied and reset.
+ * The Outputs tab: one profile per output type and one per remembered Bluetooth or USB device.
+ * The EQ and Effects tabs always edit the profile of the output that plays now; here the profiles
+ * can be compared, copied, reset and forgotten.
  */
 @Composable
 fun OutputsScreen(viewModel: MainViewModel, onOpenEq: () -> Unit) {
@@ -56,6 +58,8 @@ fun OutputsScreen(viewModel: MainViewModel, onOpenEq: () -> Unit) {
     val active by viewModel.output.collectAsStateWithLifecycle()
     val current = settings ?: return
     var resetting by remember { mutableStateOf<OutputType?>(null) }
+    var forgetting by remember { mutableStateOf<String?>(null) }
+    val activeKey = active.key?.takeIf { it in current.devices }
 
     Column(
         modifier = Modifier
@@ -75,15 +79,50 @@ fun OutputsScreen(viewModel: MainViewModel, onOpenEq: () -> Unit) {
         }
         for (type in OutputType.entries) {
             OutputCard(
-                type = type,
-                active = type == active,
-                profile = current.profiles[type],
-                onOpenEq = onOpenEq,
-                copySources = OutputType.entries.filter { it != type && current.profiles[it] != null },
-                onCopyFrom = { source -> viewModel.updateSettings { it.copyProfile(from = source, to = type) } },
-                onReset = { resetting = type }
-            )
+                icon = type.iconRes,
+                title = stringResource(type.labelRes),
+                summary = profileSummary(current.profiles[type], forNewDevices = type.hasDevices),
+                active = type == active.type && activeKey == null,
+                onOpenEq = onOpenEq
+            ) {
+                CopyButton(OutputType.entries.filter { it != type && current.profiles[it] != null }) { source ->
+                    viewModel.updateSettings { it.copyProfile(from = source, to = type) }
+                }
+                OutlinedButton(onClick = { resetting = type }, enabled = current.profiles[type] != null) {
+                    Text(stringResource(R.string.outputs_reset))
+                }
+            }
+            for ((key, device) in current.devices.filterValues { it.type == type }.toSortedMap()) {
+                OutputCard(
+                    icon = type.iconRes,
+                    title = device.name,
+                    summary = profileSummary(device.profile, forNewDevices = false),
+                    active = key == activeKey,
+                    onOpenEq = onOpenEq,
+                    modifier = Modifier.padding(start = 32.dp)
+                ) {
+                    OutlinedButton(onClick = { forgetting = key }) { Text(stringResource(R.string.outputs_forget)) }
+                }
+            }
         }
+    }
+
+    forgetting?.let { key ->
+        val name = current.devices[key]?.name.orEmpty()
+        AlertDialog(
+            onDismissRequest = { forgetting = null },
+            title = { Text(stringResource(R.string.outputs_forget_title, name)) },
+            text = { Text(stringResource(R.string.outputs_forget_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.updateSettings { it.copy(devices = it.devices - key) }
+                    forgetting = null
+                }) { Text(stringResource(R.string.outputs_forget)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { forgetting = null }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
     }
 
     resetting?.let { type ->
@@ -106,28 +145,28 @@ fun OutputsScreen(viewModel: MainViewModel, onOpenEq: () -> Unit) {
 
 @Composable
 private fun OutputCard(
-    type: OutputType,
+    @DrawableRes icon: Int,
+    title: String,
+    summary: String,
     active: Boolean,
-    profile: Profile?,
     onOpenEq: () -> Unit,
-    copySources: List<OutputType>,
-    onCopyFrom: (OutputType) -> Unit,
-    onReset: () -> Unit
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         color = if (active) colors.primaryContainer else colors.surfaceContainer,
         contentColor = if (active) colors.onPrimaryContainer else colors.onSurface
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(type.iconRes), contentDescription = null, modifier = Modifier.size(28.dp))
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(type.labelRes), style = MaterialTheme.typography.titleMedium)
-                    Text(profileSummary(profile), style = MaterialTheme.typography.bodyMedium)
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(summary, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (active) {
                     Text(
@@ -144,14 +183,14 @@ private fun OutputCard(
                 if (active) {
                     FilledTonalButton(onClick = onOpenEq) { Text(stringResource(R.string.outputs_edit)) }
                 }
-                CopyButton(copySources, onCopyFrom)
-                OutlinedButton(onClick = onReset, enabled = profile != null) {
-                    Text(stringResource(R.string.outputs_reset))
-                }
+                actions()
             }
         }
     }
 }
+
+/** Bluetooth and USB devices are remembered one by one; their type's profile is where new ones start. */
+private val OutputType.hasDevices: Boolean get() = this == OutputType.BLUETOOTH || this == OutputType.USB
 
 @Composable
 private fun CopyButton(sources: List<OutputType>, onCopyFrom: (OutputType) -> Unit) {
@@ -176,15 +215,19 @@ private fun CopyButton(sources: List<OutputType>, onCopyFrom: (OutputType) -> Un
 }
 
 @Composable
-private fun profileSummary(profile: Profile?): String {
-    if (profile == null) return stringResource(R.string.outputs_not_set)
-    val eq = profile.postEq
-    val flat = Channel.entries.all { channel -> eq.gainsFor(channel).all { it == 0.0 } }
-    return if (flat) {
-        stringResource(R.string.outputs_flat)
+private fun profileSummary(profile: Profile?, forNewDevices: Boolean): String {
+    val text = if (profile == null) {
+        stringResource(R.string.outputs_not_set)
     } else {
-        pluralStringResource(R.plurals.outputs_bands, eq.bands.count, eq.bands.count)
+        val eq = profile.postEq
+        val flat = Channel.entries.all { channel -> eq.gainsFor(channel).all { it == 0.0 } }
+        if (flat) {
+            stringResource(R.string.outputs_flat)
+        } else {
+            pluralStringResource(R.plurals.outputs_bands, eq.bands.count, eq.bands.count)
+        }
     }
+    return if (forNewDevices) stringResource(R.string.outputs_for_new_devices, text) else text
 }
 
 /** Replaces the profile of [to] with a copy of [from]; nothing happens when [from] was never set up. */

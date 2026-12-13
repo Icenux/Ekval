@@ -5,6 +5,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +67,7 @@ import io.github.icenux.ekval.audio.engine.BackendState
 import io.github.icenux.ekval.data.model.Attenuator
 import io.github.icenux.ekval.data.model.BandSet
 import io.github.icenux.ekval.data.model.Channel
+import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.service.labelRes
@@ -105,82 +112,96 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         MainSwitchHeader(viewModel, current, output, backend, onOpenPresets)
-        if (!current.enabled) return@Column
-        if (backend.hasFailure) {
-            InfoCard(
-                title = stringResource(R.string.eq_not_attached_title),
-                text = stringResource(R.string.eq_not_attached_text),
-                icon = R.drawable.ic_error,
-                error = true
-            )
-        }
-        Surface(
-            shape = CardShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth().weight(1f)
+        AnimatedVisibility(
+            visible = current.enabled,
+            modifier = Modifier.weight(1f),
+            enter = fadeIn(tween(SWITCH_MS)) + slideInVertically(tween(SWITCH_MS)) { it / SLIDE_PART },
+            exit = fadeOut(tween(SWITCH_MS)) + slideOutVertically(tween(SWITCH_MS)) { it / SLIDE_PART }
         ) {
-            Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
-                EqHeader(
-                    bands = postEq.bands,
-                    linked = postEq.linked,
-                    canFlatten = postEq.flattened() != postEq,
-                    onBands = { set ->
-                        // Keep the selection on the band nearest to the one selected before.
-                        val previous = postEq.bands.frequencies[selectedIndex]
-                        selected = set.frequencies.indices.minBy { abs(ln(set.frequencies[it] / previous)) }
-                        viewModel.editProfile { it.copy(postEq = it.postEq.copy(bands = set)) }
-                    },
-                    onLinked = { linked ->
-                        viewModel.editProfile {
-                            it.copy(postEq = if (linked) it.postEq.relinked() else it.postEq.unlinked())
-                        }
-                        selectedChannel = 0
-                    },
-                    onFlatten = { viewModel.editProfile { it.copy(postEq = it.postEq.flattened()) } }
-                )
-                Row(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
-                    Preamp(
-                        automatic = profile.attenuator.automatic,
-                        valueDb = config.attenuationDb,
-                        locale = locale,
-                        onValue = { db -> viewModel.editProfile { it.copy(attenuator = Attenuator(false, db)) } },
-                        onAutomatic = { on ->
-                            viewModel.editProfile {
-                                it.copy(attenuator = Attenuator(automatic = on, manualDb = config.attenuationDb))
-                            }
-                        },
-                        onOpen = onOpenAttenuator,
-                        modifier = Modifier.width(124.dp).fillMaxHeight()
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (backend.hasFailure) {
+                    InfoCard(
+                        title = stringResource(R.string.eq_not_attached_title),
+                        text = stringResource(R.string.eq_not_attached_text),
+                        icon = R.drawable.ic_error,
+                        error = true
                     )
-                    VerticalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        for (channel in channels) {
-                            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                                GainScale(
-                                    title = if (postEq.linked) null else stringResource(channel.shortLabel),
-                                    modifier = Modifier.width(52.dp).fillMaxHeight().padding(start = 8.dp, end = 4.dp)
-                                )
-                                BandSurface(
-                                    bands = postEq.bands,
-                                    gains = postEq.gainsFor(channel),
-                                    selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
-                                    locale = locale,
-                                    onSelect = {
-                                        selectedChannel = channel.ordinal
-                                        selected = it
-                                    },
-                                    onGain = { index, db -> setGain(channel, index, db) },
-                                    onExact = {
-                                        selectedChannel = channel.ordinal
-                                        selected = it
-                                        exactChannel = channel.ordinal
-                                        exact = it
-                                    },
-                                    modifier = Modifier.weight(1f).fillMaxHeight()
-                                )
+                }
+                Surface(
+                    shape = CardShape,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
+                        EqHeader(
+                            bands = postEq.bands,
+                            linked = postEq.linked,
+                            canFlatten = postEq.flattened() != postEq,
+                            onBands = { set ->
+                                // Keep the selection on the band nearest to the one selected before.
+                                val previous = postEq.bands.frequencies[selectedIndex]
+                                selected = set.frequencies.indices.minBy { abs(ln(set.frequencies[it] / previous)) }
+                                viewModel.editProfile { it.copy(postEq = it.postEq.copy(bands = set)) }
+                            },
+                            onLinked = { linked ->
+                                viewModel.editProfile {
+                                    it.copy(postEq = if (linked) it.postEq.relinked() else it.postEq.unlinked())
+                                }
+                                selectedChannel = 0
+                            },
+                            onFlatten = { viewModel.editProfile { it.copy(postEq = it.postEq.flattened()) } }
+                        )
+                        Row(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
+                            Preamp(
+                                automatic = profile.attenuator.automatic,
+                                valueDb = config.attenuationDb,
+                                locale = locale,
+                                onValue = { db ->
+                                    viewModel.editProfile { it.copy(attenuator = Attenuator(false, db)) }
+                                },
+                                onAutomatic = { on ->
+                                    viewModel.editProfile {
+                                        it.copy(
+                                            attenuator = Attenuator(automatic = on, manualDb = config.attenuationDb)
+                                        )
+                                    }
+                                },
+                                onOpen = onOpenAttenuator,
+                                modifier = Modifier.width(124.dp).fillMaxHeight()
+                            )
+                            VerticalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                for (channel in channels) {
+                                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                        GainScale(
+                                            title = if (postEq.linked) null else stringResource(channel.shortLabel),
+                                            modifier = Modifier.width(
+                                                52.dp
+                                            ).fillMaxHeight().padding(start = 8.dp, end = 4.dp)
+                                        )
+                                        BandSurface(
+                                            bands = postEq.bands,
+                                            gains = postEq.gainsFor(channel),
+                                            selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
+                                            locale = locale,
+                                            onSelect = {
+                                                selectedChannel = channel.ordinal
+                                                selected = it
+                                            },
+                                            onGain = { index, db -> setGain(channel, index, db) },
+                                            onExact = {
+                                                selectedChannel = channel.ordinal
+                                                selected = it
+                                                exactChannel = channel.ordinal
+                                                exact = it
+                                            },
+                                            modifier = Modifier.weight(1f).fillMaxHeight()
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(CHIP_ROW))
                             }
                         }
-                        Spacer(Modifier.height(CHIP_ROW))
                     }
                 }
             }
@@ -287,6 +308,12 @@ private fun Preamp(
     }
 }
 
+/** How long the equalizer takes to appear or go when the effect is switched. */
+private const val SWITCH_MS = 300
+
+/** The equalizer slides by this fraction of its height while it appears. */
+private const val SLIDE_PART = 12
+
 /** Room under the sliders for the preamp's automatic switch. */
 private val CHIP_ROW = 40.dp
 
@@ -334,7 +361,7 @@ internal fun parseGain(text: String): Double? {
 private fun MainSwitchHeader(
     viewModel: MainViewModel,
     settings: Settings,
-    output: OutputType,
+    output: OutputDevice,
     backend: BackendState,
     onOpenPresets: () -> Unit
 ) {
@@ -353,10 +380,10 @@ private fun MainSwitchHeader(
     }
     Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(output.labelRes), style = MaterialTheme.typography.headlineMedium)
+            Text(outputTitle(output), style = MaterialTheme.typography.headlineMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    painterResource(output.iconRes),
+                    painterResource(output.type.iconRes),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -406,6 +433,10 @@ private fun MainSwitchHeader(
 
 private fun Context.hasNotificationPermission(): Boolean =
     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+/** The name the listener knows the output by: the device's own name, else its kind. */
+@Composable
+fun outputTitle(output: OutputDevice): String = output.name ?: stringResource(output.type.labelRes)
 
 val OutputType.iconRes: Int
     get() = when (this) {

@@ -90,7 +90,7 @@
     <string name="notification_off_title">Ekval je vypnutý</string>
     <string name="notification_off_text">Zapnout ho můžeš tady nebo dlaždicí v rychlém nastavení.</string>
     <string name="notification_action_turn_on">Zapnout</string>
-    <string name="outputs_intro">Každý typ výstupu má vlastní ekvalizér a efekty. Ekval přepne na profil výstupu, který právě hraje.</string>
+    <string name="outputs_intro">Každý typ výstupu a každé zařízení Bluetooth nebo USB má vlastní ekvalizér a efekty. Ekval přepne na to, které právě hraje.</string>
     <string name="outputs_playing_now">Právě hraje</string>
     <string name="outputs_edit">Upravit ekvalizér</string>
     <string name="outputs_copy_from">Kopírovat z…</string>
@@ -104,7 +104,7 @@
         <item quantity="one">%d pásmo</item>
         <item quantity="few">%d pásma</item>
         <item quantity="many">%d pásma</item>
-        <item quantity="other">%d pásem EQ</item>
+        <item quantity="other">%d pásem</item>
     </plurals>
     <string name="settings_sound">Zvuk</string>
     <string name="precision_title">Přesnost v basech</string>
@@ -167,4 +167,8 @@
     <string name="eq_exact_set">Nastavit</string>
     <string name="eq_mono">Mono</string>
     <string name="eq_stereo">Stereo</string>
+    <string name="outputs_forget">Zapomenout</string>
+    <string name="outputs_forget_title">Zapomenout %1$s?</string>
+    <string name="outputs_forget_text">Příště bude zařízení hrát s nastavením svého typu výstupu.</string>
+    <string name="outputs_for_new_devices">Pro nová zařízení · %1$s</string>
 </resources>

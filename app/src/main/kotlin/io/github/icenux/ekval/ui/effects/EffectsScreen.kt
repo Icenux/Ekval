@@ -22,6 +22,7 @@ import io.github.icenux.ekval.ui.Routes
 import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SectionHeading
+import io.github.icenux.ekval.ui.eq.outputTitle
 
 /** The Effects tab: every effect besides the EQ, grouped as in the design. */
 @Composable
@@ -39,7 +40,7 @@ fun EffectsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
         Column(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
             Text(stringResource(R.string.tab_effects), style = MaterialTheme.typography.headlineLarge)
             Text(
-                stringResource(R.string.effects_profile_of, stringResource(output.labelRes)),
+                stringResource(R.string.effects_profile_of, outputTitle(output)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -6,6 +6,43 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class OutputType { SPEAKER, WIRED, USB, BLUETOOTH }
 
+/**
+ * The output that plays now. Bluetooth and USB devices are told apart by their name and address,
+ * as the system reports them without any permission; the speaker and wired outputs cannot be.
+ */
+@Serializable
+data class OutputDevice(val type: OutputType, val name: String? = null, val address: String? = null) {
+    /** Identifies the device among the remembered ones; null when only its type is known. */
+    val key: String?
+        get() = if (name == null &&
+            address == null
+        ) {
+            null
+        } else {
+            listOf(type.name, name.orEmpty(), address.orEmpty()).joinToString("|")
+        }
+
+    companion object {
+        /** Keeps the name and address only where they identify a device the user plugs in or pairs. */
+        fun of(type: OutputType, name: String?, address: String?): OutputDevice =
+            if (type == OutputType.BLUETOOTH || type == OutputType.USB) {
+                OutputDevice(
+                    type,
+                    name?.trim()?.takeIf {
+                        it.isNotEmpty()
+                    },
+                    address?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            } else {
+                OutputDevice(type)
+            }
+    }
+}
+
+/** The profile of one remembered device, with what is needed to show it. */
+@Serializable
+data class DeviceProfile(val type: OutputType, val name: String, val profile: Profile)
+
 @Serializable
 enum class ThemeChoice { SYSTEM, LIGHT, AMOLED, SAHARA, AQUA }
 
@@ -50,7 +87,10 @@ data class Settings(
     val schemaVersion: Int = CURRENT_SCHEMA,
     /** The main switch of the effect. */
     val enabled: Boolean = false,
+    /** Per output type; for Bluetooth and USB also the starting point of devices not seen before. */
     val profiles: Map<OutputType, Profile> = emptyMap(),
+    /** Remembered Bluetooth and USB devices, by [OutputDevice.key]. */
+    val devices: Map<String, DeviceProfile> = emptyMap(),
     val presets: List<Preset> = emptyList(),
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val startOnBoot: Boolean = true,
@@ -63,6 +103,16 @@ data class Settings(
     fun profileFor(output: OutputType): Profile = profiles[output] ?: Profile()
 
     fun withProfile(output: OutputType, profile: Profile): Settings = copy(profiles = profiles + (output to profile))
+
+    /** The remembered profile of [device], else the one of its output type. */
+    fun profileFor(device: OutputDevice): Profile = device.key?.let { devices[it]?.profile } ?: profileFor(device.type)
+
+    /** Stores [profile] for [device] itself when it can be told apart, else for its output type. */
+    fun withProfile(device: OutputDevice, profile: Profile): Settings {
+        val key = device.key ?: return withProfile(device.type, profile)
+        val name = device.name ?: device.address.orEmpty()
+        return copy(devices = devices + (key to DeviceProfile(device.type, name, profile)))
+    }
 
     companion object {
         const val CURRENT_SCHEMA = 1

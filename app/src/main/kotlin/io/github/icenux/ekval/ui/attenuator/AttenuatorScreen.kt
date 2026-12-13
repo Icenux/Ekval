@@ -1,5 +1,10 @@
 package io.github.icenux.ekval.ui.attenuator
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,7 +76,12 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
-                if (!attenuator.automatic) {
+                AnimatedVisibility(
+                    visible = !attenuator.automatic,
+                    enter = expandVertically() + fadeIn(),
+                    exit =
+                        shrinkVertically() + fadeOut()
+                ) {
                     LabeledSlider(
                         label = stringResource(R.string.attenuator_manual),
                         valueText = formatDb(attenuator.manualDb, locale),
@@ -88,28 +98,35 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     checked = limiter.enabled,
                     onCheckedChange = { setLimiter(limiter.copy(enabled = it)) }
                 )
-                if (limiter.enabled) {
-                    LabeledSlider(
-                        label = stringResource(R.string.limiter_threshold),
-                        valueText = formatDb(limiter.thresholdDb, locale),
-                        value = limiter.thresholdDb.toFloat(),
-                        onValueChange = { setLimiter(limiter.copy(thresholdDb = AttenuatorLimits.roundDb(it))) },
-                        valueRange = AttenuatorLimits.MIN_THRESHOLD_DB..0f
-                    )
-                    LabeledSlider(
-                        label = stringResource(R.string.limiter_attack),
-                        valueText = formatMs(limiter.attackMs, locale),
-                        value = limiter.attackMs.toFloat(),
-                        onValueChange = { setLimiter(limiter.copy(attackMs = AttenuatorLimits.roundMs(it))) },
-                        valueRange = AttenuatorLimits.MIN_ATTACK_MS..AttenuatorLimits.MAX_ATTACK_MS
-                    )
-                    LabeledSlider(
-                        label = stringResource(R.string.limiter_release),
-                        valueText = formatMs(limiter.releaseMs, locale),
-                        value = limiter.releaseMs.toFloat(),
-                        onValueChange = { setLimiter(limiter.copy(releaseMs = AttenuatorLimits.roundMs(it))) },
-                        valueRange = AttenuatorLimits.MIN_RELEASE_MS..AttenuatorLimits.MAX_RELEASE_MS
-                    )
+                AnimatedVisibility(
+                    visible = limiter.enabled,
+                    enter = expandVertically() + fadeIn(),
+                    exit =
+                        shrinkVertically() + fadeOut()
+                ) {
+                    Column {
+                        LabeledSlider(
+                            label = stringResource(R.string.limiter_threshold),
+                            valueText = formatDb(limiter.thresholdDb, locale),
+                            value = limiter.thresholdDb.toFloat(),
+                            onValueChange = { setLimiter(limiter.copy(thresholdDb = AttenuatorLimits.roundDb(it))) },
+                            valueRange = AttenuatorLimits.MIN_THRESHOLD_DB..0f
+                        )
+                        LabeledSlider(
+                            label = stringResource(R.string.limiter_attack),
+                            valueText = formatMs(limiter.attackMs, locale),
+                            value = limiter.attackMs.toFloat(),
+                            onValueChange = { setLimiter(limiter.copy(attackMs = AttenuatorLimits.roundMs(it))) },
+                            valueRange = AttenuatorLimits.MIN_ATTACK_MS..AttenuatorLimits.MAX_ATTACK_MS
+                        )
+                        LabeledSlider(
+                            label = stringResource(R.string.limiter_release),
+                            valueText = formatMs(limiter.releaseMs, locale),
+                            value = limiter.releaseMs.toFloat(),
+                            onValueChange = { setLimiter(limiter.copy(releaseMs = AttenuatorLimits.roundMs(it))) },
+                            valueRange = AttenuatorLimits.MIN_RELEASE_MS..AttenuatorLimits.MAX_RELEASE_MS
+                        )
+                    }
                 }
             }
         }

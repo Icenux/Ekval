@@ -38,6 +38,7 @@ import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SubPage
 import io.github.icenux.ekval.ui.components.SwitchRow
+import io.github.icenux.ekval.ui.eq.outputTitle
 import java.util.Date
 
 @Composable
@@ -69,7 +70,7 @@ fun ServiceScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     text = stringResource(
                         R.string.service_running_since,
                         DateFormat.getTimeFormat(context).format(Date(since)),
-                        stringResource(output.labelRes)
+                        outputTitle(output)
                     ),
                     icon = R.drawable.ic_check
                 )

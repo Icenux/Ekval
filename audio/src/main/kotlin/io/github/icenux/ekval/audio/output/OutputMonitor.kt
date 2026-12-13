@@ -7,12 +7,13 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.OutputType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Follows which kind of output currently plays media. Needs no permission. */
+/** Follows which output currently plays media. Needs no permission. */
 class OutputMonitor(context: Context) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -22,7 +23,7 @@ class OutputMonitor(context: Context) {
         .build()
 
     private val mutableOutput = MutableStateFlow(current())
-    val output: StateFlow<OutputType> = mutableOutput.asStateFlow()
+    val output: StateFlow<OutputDevice> = mutableOutput.asStateFlow()
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refreshSoon()
@@ -60,7 +61,11 @@ class OutputMonitor(context: Context) {
         handler.postDelayed(::refresh, ROUTING_SETTLE_MS)
     }
 
-    private fun current(): OutputType = outputTypeOf(audioManager.getAudioDevicesForAttributes(media).map { it.type })
+    private fun current(): OutputDevice {
+        val device = preferred(audioManager.getAudioDevicesForAttributes(media)) { it.type }
+            ?: return OutputDevice(OutputType.SPEAKER)
+        return OutputDevice.of(outputTypeOf(device.type), device.productName?.toString(), device.address)
+    }
 
     private companion object {
         const val DEFAULT_SAMPLE_RATE = 48_000

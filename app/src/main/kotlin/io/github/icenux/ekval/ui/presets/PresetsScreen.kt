@@ -55,6 +55,7 @@ import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SectionHeading
 import io.github.icenux.ekval.ui.components.SubPage
 import io.github.icenux.ekval.ui.components.SwitchRow
+import io.github.icenux.ekval.ui.eq.outputTitle
 
 val BuiltInPreset.labelRes: Int
     get() = when (this) {
@@ -99,7 +100,7 @@ fun PresetsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                stringResource(R.string.presets_target, stringResource(output.labelRes)),
+                stringResource(R.string.presets_target, outputTitle(output)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -159,7 +160,7 @@ fun PresetsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         SaveDialog(
             suggestedName = stringResource(
                 R.string.preset_default_name,
-                stringResource(output.labelRes),
+                outputTitle(output),
                 presets.size + 1
             ),
             onSave = { name, effects ->

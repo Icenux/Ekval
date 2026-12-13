@@ -10,7 +10,7 @@ import io.github.icenux.ekval.audio.dsp.EngineSpec
 import io.github.icenux.ekval.audio.dsp.composeEngineConfig
 import io.github.icenux.ekval.audio.engine.BackendState
 import io.github.icenux.ekval.data.model.BuiltInPreset
-import io.github.icenux.ekval.data.model.OutputType
+import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Resolution
@@ -37,13 +37,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  * settings in the background; while a slider moves, only the newest value is written.
  */
 class MainViewModel(private val app: EkvalApp) : ViewModel() {
-    private data class ProfileEdit(val output: OutputType, val profile: Profile)
+    private data class ProfileEdit(val output: OutputDevice, val profile: Profile)
 
     private val edit = MutableStateFlow<ProfileEdit?>(null)
 
     /** Null until the settings file has been read. */
     val settings: StateFlow<Settings?> = app.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val output: StateFlow<OutputType> = app.outputs.output
+    val output: StateFlow<OutputDevice> = app.outputs.output
     val backend: StateFlow<BackendState> = app.backend.state
     val serviceStartedAt: StateFlow<Long?> = app.serviceStartedAt
 

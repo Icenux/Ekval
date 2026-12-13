@@ -5,7 +5,7 @@ import io.github.icenux.ekval.audio.dsp.composeEngineConfig
 import io.github.icenux.ekval.audio.engine.AudioBackend
 import io.github.icenux.ekval.audio.engine.GLOBAL_SESSION
 import io.github.icenux.ekval.data.model.AttachMode
-import io.github.icenux.ekval.data.model.OutputType
+import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  */
 class EngineController(
     private val settings: Flow<Settings>,
-    private val output: Flow<OutputType>,
+    private val output: Flow<OutputDevice>,
     private val announcedSessions: Flow<Set<Int>>,
     private val serviceRunning: Flow<Boolean>,
     private val sampleRate: () -> Int,
@@ -27,7 +27,7 @@ class EngineController(
 ) {
     private data class Wanted(
         val settings: Settings,
-        val output: OutputType,
+        val output: OutputDevice,
         val sessions: Set<Int>,
         val running: Boolean
     )

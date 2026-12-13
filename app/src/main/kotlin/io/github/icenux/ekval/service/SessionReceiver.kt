@@ -16,7 +16,9 @@ class SessionReceiver : BroadcastReceiver() {
         when (intent.action) {
             AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
                 registry.opened(session, sender)
-                context.app.log.add("session $session opened by ${sender ?: "unknown app"}")
+                // Any app can send this broadcast; only a well-formed package name is written down.
+                val app = sender?.takeIf { PACKAGE.matches(it) } ?: "unknown app"
+                context.app.log.add("session $session opened by $app")
             }
 
             AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
@@ -27,6 +29,8 @@ class SessionReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]{0,63}(\\.[A-Za-z][A-Za-z0-9_]{0,63}){0,7}")
+
         fun filter() = IntentFilter().apply {
             addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
             addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)

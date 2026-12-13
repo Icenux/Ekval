@@ -4,6 +4,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,19 +20,23 @@ class EventLog(private val file: File, private val now: () -> Long = System::cur
     private val mutableLines = MutableStateFlow(read())
     val lines: StateFlow<List<String>> = mutableLines.asStateFlow()
 
+    /** Adds one line; control characters become spaces and a long event is cut short. */
     fun add(event: String) {
-        val line = "${format.format(Date(now()))}  $event"
+        val clean = event.map { if (it.isISOControl()) ' ' else it }.joinToString("").take(MAX_EVENT_LENGTH)
+        val line = "${format.format(Date(now()))}  $clean"
         synchronized(lock) {
             val updated = (mutableLines.value + line).takeLast(MAX_LINES)
             mutableLines.value = updated
-            runCatching { file.writeText(updated.joinToString("\n", postfix = "\n")) }
+            val text = updated.joinToString("\n", postfix = "\n")
+            // Receivers call this on the main thread; the disk is written elsewhere, newest last.
+            writer.execute { runCatching { file.writeText(text) } }
         }
     }
 
     fun clear() {
         synchronized(lock) {
             mutableLines.value = emptyList()
-            runCatching { file.delete() }
+            writer.execute { runCatching { file.delete() } }
         }
     }
 
@@ -41,9 +46,11 @@ class EventLog(private val file: File, private val now: () -> Long = System::cur
     private fun read(): List<String> =
         runCatching { file.readLines().filter { it.isNotBlank() }.takeLast(MAX_LINES) }.getOrDefault(emptyList())
 
+    private val writer = Executors.newSingleThreadExecutor { Thread(it, "ekval-log") }
     private val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
 
     companion object {
         const val MAX_LINES = 500
+        const val MAX_EVENT_LENGTH = 300
     }
 }

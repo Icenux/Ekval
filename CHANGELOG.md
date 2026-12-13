@@ -20,7 +20,8 @@ version and date; the release workflow takes the notes of the tagged version fro
   Virtualizer and Reverb where the device has them.
 - Presets, including built-in ones, with import and export as files.
 - Backup of profiles and presets to a file, a switch for Android backup, and optional sync over
-  WebDAV that merges every profile and preset on its own.
+  WebDAV that merges every profile and preset on its own; on Android 17 a server in the home
+  network asks for the local network permission.
 - Foreground service with a quick settings tile and start after boot.
 - Device compatibility page, permissions overview and an event log to export.
 - Built-in help with search and contextual help on every effect.

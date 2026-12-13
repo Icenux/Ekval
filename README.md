@@ -47,7 +47,7 @@ All user-facing texts are string resources in English (`values`), Czech (`values
 
 ## Releasing
 
-A release is a tag `X.Y.Z` on `main`. Before tagging, move the *Unreleased* notes in [CHANGELOG.md](CHANGELOG.md) under the new version. The [release workflow](.github/workflows/release.yml) builds the unsigned APK from the tag and opens a draft release with those notes; the signing key never leaves the maintainer, who signs the APK locally and uploads it to the draft. Store texts for F-Droid are in [fastlane/metadata](fastlane/metadata/android).
+A release is a tag `X.Y.Z` on `main`. Before tagging, move the *Unreleased* notes in [CHANGELOG.md](CHANGELOG.md) under the new version. The [release workflow](.github/workflows/release.yml) builds the unsigned APK from the tag and opens a draft release with those notes; the signing key never leaves the maintainer, who signs the APK locally and uploads it to the draft. Store texts for F-Droid are in [fastlane/metadata](fastlane/metadata/android); the screenshots there are in Czech so far.
 
 ## License
 

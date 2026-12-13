@@ -41,4 +41,12 @@ class OutputTypesTest {
             outputTypeOf(listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE))
         )
     }
+
+    @Test
+    fun theConnectedOutputsOfATabletWithBluetoothHeadphonesPickTheHeadphones() {
+        // What the tablet reports with headphones paired: earpiece, speaker, SCO, A2DP, telephony.
+        val connected = listOf(1, 2, 7, 8, 18).filter(::playsMedia)
+        assertEquals(listOf(2, 8), connected)
+        assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, preferred(connected) { it })
+    }
 }

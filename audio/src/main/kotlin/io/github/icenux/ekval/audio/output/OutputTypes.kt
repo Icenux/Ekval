@@ -46,3 +46,16 @@ fun <T> preferred(devices: List<T>, deviceType: (T) -> Int): T? =
     devices.minByOrNull { PRIORITY.indexOf(outputTypeOf(deviceType(it))) }
 
 private val PRIORITY = listOf(OutputType.BLUETOOTH, OutputType.USB, OutputType.WIRED, OutputType.SPEAKER)
+
+/** Outputs that never play media: the earpiece, call audio and other voice paths. */
+fun playsMedia(deviceType: Int): Boolean = deviceType !in VOICE_ONLY
+
+private val VOICE_ONLY = setOf(
+    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+    AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+    AudioDeviceInfo.TYPE_TELEPHONY,
+    AudioDeviceInfo.TYPE_FM,
+    AudioDeviceInfo.TYPE_IP,
+    AudioDeviceInfo.TYPE_BUS,
+    AudioDeviceInfo.TYPE_REMOTE_SUBMIX
+)

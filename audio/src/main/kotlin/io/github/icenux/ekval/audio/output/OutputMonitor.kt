@@ -62,8 +62,13 @@ class OutputMonitor(context: Context) {
     }
 
     private fun current(): OutputDevice {
-        val device = preferred(audioManager.getAudioDevicesForAttributes(media)) { it.type }
-            ?: return OutputDevice(OutputType.SPEAKER)
+        // Without the routing permission the system returns no devices here (seen on Android 13);
+        // then the connected outputs that can play media decide, by the same order.
+        val routed = audioManager.getAudioDevicesForAttributes(media)
+        val candidates = routed.ifEmpty {
+            audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { playsMedia(it.type) }
+        }
+        val device = preferred(candidates) { it.type } ?: return OutputDevice(OutputType.SPEAKER)
         return OutputDevice.of(outputTypeOf(device.type), device.productName?.toString(), device.address)
     }
 

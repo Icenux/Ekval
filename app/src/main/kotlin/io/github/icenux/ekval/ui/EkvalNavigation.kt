@@ -40,8 +40,17 @@ import io.github.icenux.ekval.R
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.attenuator.AttenuatorScreen
 import io.github.icenux.ekval.ui.components.InfoCard
+import io.github.icenux.ekval.ui.effects.BassBoostScreen
+import io.github.icenux.ekval.ui.effects.BassTunerScreen
+import io.github.icenux.ekval.ui.effects.ClarityScreen
+import io.github.icenux.ekval.ui.effects.CompressorScreen
+import io.github.icenux.ekval.ui.effects.DynamicEqScreen
 import io.github.icenux.ekval.ui.effects.EffectsScreen
+import io.github.icenux.ekval.ui.effects.EqualLoudnessScreen
+import io.github.icenux.ekval.ui.effects.LoudnessScreen
 import io.github.icenux.ekval.ui.effects.PanoramaScreen
+import io.github.icenux.ekval.ui.effects.ReverbScreen
+import io.github.icenux.ekval.ui.effects.VirtualizerScreen
 import io.github.icenux.ekval.ui.eq.EqScreen
 import io.github.icenux.ekval.ui.eq.iconRes
 import io.github.icenux.ekval.ui.outputs.OutputsScreen
@@ -94,6 +103,16 @@ fun EkvalNavigation(viewModel: MainViewModel) {
             navigation(startDestination = Routes.EFFECTS, route = Routes.EFFECTS_TAB) {
                 page(Routes.EFFECTS) { EffectsScreen(viewModel, onOpen = { navController.navigate(it) }) }
                 page(Routes.PANORAMA) { PanoramaScreen(viewModel, onBack = { navController.popBackStack() }) }
+                val back: () -> Unit = { navController.popBackStack() }
+                page(Routes.COMPRESSOR) { CompressorScreen(viewModel, back) }
+                page(Routes.DYNAMIC_EQ) { DynamicEqScreen(viewModel, back) }
+                page(Routes.BASS_TUNER) { BassTunerScreen(viewModel, back) }
+                page(Routes.EQUAL_LOUDNESS) { EqualLoudnessScreen(viewModel, back) }
+                page(Routes.BASS_BOOST) { BassBoostScreen(viewModel, back) }
+                page(Routes.LOUDNESS) { LoudnessScreen(viewModel, back) }
+                page(Routes.CLARITY) { ClarityScreen(viewModel, back) }
+                page(Routes.REVERB) { ReverbScreen(viewModel, back) }
+                page(Routes.VIRTUALIZER) { VirtualizerScreen(viewModel, back) }
             }
             navigation(startDestination = Routes.OUTPUTS, route = Routes.OUTPUTS_TAB) {
                 page(Routes.OUTPUTS) { OutputsScreen(viewModel, onOpenEq = { navController.openTab(Routes.EQ_TAB) }) }

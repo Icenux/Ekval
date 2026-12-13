@@ -2,6 +2,7 @@ package io.github.icenux.ekval.audio.engine
 
 import io.github.icenux.ekval.audio.dsp.EngineConfig
 import io.github.icenux.ekval.audio.dsp.LimiterConfig
+import io.github.icenux.ekval.audio.dsp.MbcBandConfig
 
 /**
  * Keeps one effect instance in step with the wanted configuration and sends the platform only
@@ -18,13 +19,14 @@ internal class SessionEngine(
     private var cutoffs = FloatArray(0)
     private var gains: Map<EqStage, Array<FloatArray>> = emptyMap()
     private var limiter: LimiterConfig? = null
+    private var mbc: Array<Array<MbcBandConfig?>> = emptyArray()
     private var enabled: Boolean? = null
 
     val isAttached: Boolean get() = effect != null
 
     /** Brings the effect to [config]; throws when the platform refuses and leaves it detached. */
     fun apply(config: EngineConfig, active: Boolean) {
-        val wanted = EffectShape(config.frameDurationMs, config.bandCount)
+        val wanted = EffectShape(config.frameDurationMs, config.bandCount, config.mbc.size)
         if (effect != null && shape != wanted) release()
         val current = effect ?: create(wanted)
         try {
@@ -51,6 +53,7 @@ internal class SessionEngine(
         cutoffs = FloatArray(wanted.bandCount) { Float.NaN }
         gains = EqStage.entries.associateWith { Array(channels) { FloatArray(wanted.bandCount) { Float.NaN } } }
         limiter = null
+        mbc = Array(channels) { arrayOfNulls(wanted.mbcBands) }
         enabled = null
         return created
     }
@@ -67,6 +70,15 @@ internal class SessionEngine(
         pushStage(target, EqStage.PRE, config.cutoffsHz, config.preEqDb)
         pushStage(target, EqStage.POST, config.cutoffsHz, config.postEqDb)
         cutoffs = config.cutoffsHz.copyOf()
+        for (channel in mbc.indices) {
+            for (band in config.mbc.indices) {
+                val wantedBand = config.mbc[band]
+                if (mbc[channel][band] != wantedBand) {
+                    target.setMbcBand(channel, band, wantedBand)
+                    mbc[channel][band] = wantedBand
+                }
+            }
+        }
         if (limiter != config.limiter) {
             target.setLimiter(config.limiter)
             limiter = config.limiter

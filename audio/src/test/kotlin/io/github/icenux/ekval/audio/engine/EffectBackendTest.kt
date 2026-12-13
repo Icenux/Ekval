@@ -23,6 +23,7 @@ class EffectBackendTest {
     private class FakeEffect(val session: Int, val shape: EffectShape, override val channelCount: Int) : EngineEffect {
         val inputGain = HashMap<Int, Float>()
         val bands = HashMap<Triple<EqStage, Int, Int>, Pair<Float, Float>>()
+        val mbc = HashMap<Pair<Int, Int>, io.github.icenux.ekval.audio.dsp.MbcBandConfig>()
         var lastLimiter: LimiterConfig? = null
         var lastEnabled: Boolean? = null
         var released = false
@@ -51,6 +52,11 @@ class EffectBackendTest {
         override fun setLimiter(limiter: LimiterConfig) {
             call()
             lastLimiter = limiter
+        }
+
+        override fun setMbcBand(channel: Int, band: Int, config: io.github.icenux.ekval.audio.dsp.MbcBandConfig) {
+            call()
+            mbc[channel to band] = config
         }
 
         override fun setEnabled(enabled: Boolean) {

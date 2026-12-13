@@ -7,8 +7,10 @@ import io.github.icenux.ekval.EkvalApp
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.dsp.EngineConfig
 import io.github.icenux.ekval.audio.dsp.EngineSpec
+import io.github.icenux.ekval.audio.dsp.Listening
 import io.github.icenux.ekval.audio.dsp.composeEngineConfig
 import io.github.icenux.ekval.audio.engine.BackendState
+import io.github.icenux.ekval.audio.engine.BuiltInKind
 import io.github.icenux.ekval.data.model.BuiltInPreset
 import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.Preset
@@ -46,6 +48,8 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
     val output: StateFlow<OutputDevice> = app.outputs.output
     val backend: StateFlow<BackendState> = app.backend.state
     val serviceStartedAt: StateFlow<Long?> = app.serviceStartedAt
+    val volumePercent: StateFlow<Int> = app.volume.percent
+    val builtInSupport: Set<BuiltInKind> get() = app.builtInSupport
 
     /** The profile of the current output, including edits that are still being written. */
     val profile: StateFlow<Profile> = combine(settings, output, edit) { stored, output, edit ->
@@ -53,8 +57,8 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Profile())
 
     /** What the effect plays for [profile]: the curve on the EQ screen and the attenuator value come from it. */
-    val engineConfig: StateFlow<EngineConfig> = combine(profile, settings) { profile, settings ->
-        composeEngineConfig(profile, spec(settings?.resolution ?: Resolution.BALANCED))
+    val engineConfig: StateFlow<EngineConfig> = combine(profile, settings, volumePercent) { profile, settings, volume ->
+        composeEngineConfig(profile, spec(settings?.resolution ?: Resolution.BALANCED), listening = Listening(volume))
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, composeEngineConfig(Profile(), spec(Resolution.BALANCED)))
 

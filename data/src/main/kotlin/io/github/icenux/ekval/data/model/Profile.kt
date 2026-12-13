@@ -159,5 +159,6 @@ data class Profile(
     val attenuator: Attenuator = Attenuator(),
     val limiter: Limiter = Limiter(),
     /** Left/right balance from -1 (left only) through 0 (centre) to 1 (right only). */
-    val balance: Double = 0.0
+    val balance: Double = 0.0,
+    val effects: Effects = Effects()
 )

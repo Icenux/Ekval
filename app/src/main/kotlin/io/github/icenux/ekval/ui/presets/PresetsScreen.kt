@@ -63,6 +63,7 @@ val BuiltInPreset.labelRes: Int
         BuiltInPreset.BASS -> R.string.preset_bass
         BuiltInPreset.TREBLE -> R.string.preset_treble
         BuiltInPreset.VOCAL -> R.string.preset_vocal
+        BuiltInPreset.NIGHT -> R.string.compressor_night
     }
 
 private val BuiltInPreset.descriptionRes: Int
@@ -71,6 +72,7 @@ private val BuiltInPreset.descriptionRes: Int
         BuiltInPreset.BASS -> R.string.preset_bass_text
         BuiltInPreset.TREBLE -> R.string.preset_treble_text
         BuiltInPreset.VOCAL -> R.string.preset_vocal_text
+        BuiltInPreset.NIGHT -> R.string.preset_night_text
     }
 
 /** Presets: the built-in ones, the user's own, saving the current sound, import and sharing. */

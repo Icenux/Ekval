@@ -23,7 +23,9 @@ enum class SessionStatus {
 data class BackendState(
     val sessions: Map<Int, SessionStatus> = emptyMap(),
     /** The last error reported by the platform, for the diagnostics page. */
-    val lastError: String? = null
+    val lastError: String? = null,
+    /** Built-in effects the platform refused on some session although they are switched on. */
+    val refusedBuiltIns: Set<BuiltInKind> = emptySet()
 ) {
     val attachedCount: Int get() = sessions.values.count { it == SessionStatus.ATTACHED }
     val hasFailure: Boolean get() = sessions.values.any { it == SessionStatus.FAILED }
@@ -48,7 +50,11 @@ interface AudioBackend {
  * [scope]'s dispatcher. Creation is retried with a growing delay, because the platform refuses
  * the effect for a moment after the app is installed and whenever the audio server restarts.
  */
-class EffectBackend(private val factory: EngineEffectFactory, private val scope: CoroutineScope) : AudioBackend {
+class EffectBackend(
+    private val factory: EngineEffectFactory,
+    private val scope: CoroutineScope,
+    private val builtIns: BuiltInFactory? = null
+) : AudioBackend {
     private val mutableState = MutableStateFlow(BackendState())
     override val state: StateFlow<BackendState> = mutableState.asStateFlow()
 
@@ -59,6 +65,7 @@ class EffectBackend(private val factory: EngineEffectFactory, private val scope:
 
     private val wakeUp = Channel<Unit>(Channel.CONFLATED)
     private val engines = HashMap<Int, SessionEngine>()
+    private val builtInSessions = HashMap<Int, BuiltInSession>()
     private val failures = HashMap<Int, Int>()
     private var lastError: String? = null
     private var retry: Job? = null
@@ -99,6 +106,7 @@ class EffectBackend(private val factory: EngineEffectFactory, private val scope:
             engines.remove(session)?.release()
             failures.remove(session)
         }
+        (builtInSessions.keys - sessions).forEach { session -> builtInSessions.remove(session)?.release() }
         if (config != null) {
             for (session in sessions) {
                 val engine = engines.getOrPut(session) { SessionEngine(session, factory) { onLost(session) } }
@@ -109,15 +117,25 @@ class EffectBackend(private val factory: EngineEffectFactory, private val scope:
                     failures[session] = (failures[session] ?: 0) + 1
                     lastError = "${e.javaClass.simpleName}: ${e.message}"
                 }
+                applyBuiltIns(session, config, active)
             }
         }
         mutableState.value = BackendState(
             sessions = sessions.associateWith { session ->
                 if (engines[session]?.isAttached == true) SessionStatus.ATTACHED else SessionStatus.FAILED
             }.filterKeys { config != null },
-            lastError = lastError
+            lastError = lastError,
+            refusedBuiltIns = builtInSessions.values.flatMap { it.failed }.toSet()
         )
         scheduleRetry()
+    }
+
+    private fun applyBuiltIns(session: Int, config: EngineConfig, active: Boolean) {
+        val factory = builtIns ?: return
+        val existing = builtInSessions[session]
+        if (existing == null && (config.builtIn.isEmpty || !active)) return
+        val target = existing ?: factory.create(session).also { builtInSessions[session] = it }
+        target.apply(config.builtIn, active)
     }
 
     private fun onLost(session: Int) {

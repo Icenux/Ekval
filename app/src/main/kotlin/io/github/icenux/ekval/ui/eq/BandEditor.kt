@@ -89,7 +89,9 @@ class SurfaceColors(
     val track: Color,
     val grid: Color,
     val zero: Color,
-    val thumbRim: Color
+    val thumbRim: Color,
+    /** The dashed line of what plays with the effects. */
+    val effects: Color = curve
 )
 
 /**
@@ -105,7 +107,8 @@ fun BandSurface(
     onSelect: (Int) -> Unit,
     onGain: (index: Int, gainDb: Double) -> Unit,
     onExact: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    withEffects: List<Double>? = null
 ) {
     BoxWithConstraints(modifier = modifier) {
         val fitted = maxWidth / bands.count
@@ -114,7 +117,7 @@ fun BandSurface(
         Column(modifier = Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
             BandTexts(bands.count, columnWidth, selected, onExact) { formatGain(gains[it], locale) }
             Box(modifier = Modifier.width(width).weight(1f)) {
-                BandCanvas(gains, selected, onSelect, onGain, Modifier.fillMaxSize())
+                BandCanvas(gains, selected, onSelect, onGain, Modifier.fillMaxSize(), withEffects)
                 BandSemantics(bands, gains, columnWidth, locale, onGain)
             }
             BandTexts(bands.count, columnWidth, selected, null) { bandLabel(bands.frequencies[it], locale) }
@@ -182,7 +185,8 @@ private fun BandCanvas(
     selected: Int,
     onSelect: (Int) -> Unit,
     onGain: (Int, Double) -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    withEffects: List<Double>?
 ) {
     val scheme = MaterialTheme.colorScheme
     val colors = SurfaceColors(
@@ -191,7 +195,8 @@ private fun BandCanvas(
         track = scheme.outlineVariant,
         grid = scheme.outlineVariant.copy(alpha = GRID_ALPHA),
         zero = scheme.outline,
-        thumbRim = scheme.surfaceContainer
+        thumbRim = scheme.surfaceContainer,
+        effects = scheme.tertiary
     )
     val count = gains.size
     val gain by rememberUpdatedState(onGain)
@@ -212,11 +217,11 @@ private fun BandCanvas(
             }
         }
     ) {
-        drawBands(gains, selected, colors)
+        drawBands(gains, selected, colors, withEffects)
     }
 }
 
-private fun DrawScope.drawBands(gains: List<Double>, selected: Int, colors: SurfaceColors) {
+private fun DrawScope.drawBands(gains: List<Double>, selected: Int, colors: SurfaceColors, withEffects: List<Double>?) {
     val step = size.width / gains.size
     fun x(index: Int) = step * (index + HALF)
     fun y(db: Double) = yOfGain(db, size.height)
@@ -242,6 +247,18 @@ private fun DrawScope.drawBands(gains: List<Double>, selected: Int, colors: Surf
     }
     drawPath(area, colors.area)
     drawPath(curve, colors.curve, style = Stroke(width = CURVE_WIDTH.toPx(), cap = StrokeCap.Round))
+    if (withEffects != null && withEffects.indices.any { withEffects[it] != gains[it] }) {
+        val dash = 6.dp.toPx()
+        drawPath(
+            smoothCurve(withEffects.indices.map { Offset(x(it), y(withEffects[it])) }, y(0.0), size.width),
+            colors.effects,
+            style = Stroke(
+                width = CURVE_WIDTH.toPx(),
+                cap = StrokeCap.Round,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(dash, dash))
+            )
+        )
+    }
     gains.indices.forEach { index ->
         val center = Offset(x(index), y(gains[index]))
         if (index == selected) drawCircle(colors.curve.copy(alpha = HALO_ALPHA), radius = 18.dp.toPx(), center = center)

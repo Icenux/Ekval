@@ -3,6 +3,7 @@ package io.github.icenux.ekval.audio.engine
 import android.media.audiofx.DynamicsProcessing
 import io.github.icenux.ekval.audio.dsp.CHANNEL_COUNT
 import io.github.icenux.ekval.audio.dsp.LimiterConfig
+import io.github.icenux.ekval.audio.dsp.MbcBandConfig
 
 /** [EngineEffect] on top of the platform's `DynamicsProcessing`. */
 class DynamicsProcessingEffect(session: Int, shape: EffectShape) : EngineEffect {
@@ -15,8 +16,8 @@ class DynamicsProcessingEffect(session: Int, shape: EffectShape) : EngineEffect 
             CHANNEL_COUNT,
             true,
             shape.bandCount,
-            false,
-            0,
+            shape.mbcBands > 0,
+            shape.mbcBands,
             true,
             shape.bandCount,
             true
@@ -54,6 +55,26 @@ class DynamicsProcessingEffect(session: Int, shape: EffectShape) : EngineEffect 
         )
     }
 
+    override fun setMbcBand(channel: Int, band: Int, config: MbcBandConfig) {
+        effect.setMbcBandByChannelIndex(
+            channel,
+            band,
+            DynamicsProcessing.MbcBand(
+                true,
+                config.cutoffHz,
+                config.attackMs,
+                config.releaseMs,
+                config.ratio,
+                config.thresholdDb,
+                config.kneeDb,
+                NOISE_GATE_DB,
+                1f,
+                config.preGainDb,
+                config.postGainDb
+            )
+        )
+    }
+
     override fun setEnabled(enabled: Boolean) {
         effect.enabled = enabled
     }
@@ -76,6 +97,9 @@ class DynamicsProcessingEffect(session: Int, shape: EffectShape) : EngineEffect 
 
         /** Both channels share one limiter group, so the stereo image does not shift. */
         private const val LINK_GROUP = 0
+
+        /** The compressor bands never gate. */
+        private const val NOISE_GATE_DB = -90f
 
         val Factory = EngineEffectFactory(::DynamicsProcessingEffect)
     }

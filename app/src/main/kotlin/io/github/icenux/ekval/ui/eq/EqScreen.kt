@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
+import io.github.icenux.ekval.audio.dsp.Listening
+import io.github.icenux.ekval.audio.dsp.effectsCurve
 import io.github.icenux.ekval.audio.engine.BackendState
 import io.github.icenux.ekval.data.model.Attenuator
 import io.github.icenux.ekval.data.model.BandSet
@@ -94,6 +96,8 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
     var exact by rememberSaveable { mutableIntStateOf(-1) }
 
     val postEq = profile.postEq
+    val volume by viewModel.volumePercent.collectAsStateWithLifecycle()
+    val effects = effectsCurve(profile, Listening(volume))
     val channels = if (postEq.linked) listOf(Channel.LEFT) else Channel.entries
     val selectedIndex = selected.coerceIn(0, postEq.bands.count - 1)
     val locale = LocalConfiguration.current.locales[0]
@@ -182,6 +186,9 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
                                         BandSurface(
                                             bands = postEq.bands,
                                             gains = postEq.gainsFor(channel),
+                                            withEffects = postEq.bands.frequencies.mapIndexed { i, hz ->
+                                                postEq.gainsFor(channel)[i] + effects.gainDb(hz)
+                                            },
                                             selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
                                             locale = locale,
                                             onSelect = {

@@ -1,0 +1,30 @@
+Ekval je systémový ekvalizér pro Android, který funguje bez rootu nad zvukovými efekty, které Android nabízí.
+
+<b>Ekvalizér</b>
+<ul>
+<li>Pre-EQ pro korekci sluchátek a grafický post-EQ s 5, 10, 15 nebo 31 pásmy</li>
+<li>Volitelně zvlášť levý a pravý kanál</li>
+<li>Předzesílení s automatickou rezervou, limiter a vyvážení</li>
+</ul>
+
+<b>Efekty</b>
+<ul>
+<li>Kompresor s jednoduchými předvolbami nebo nastavením po pásmech a dynamický EQ</li>
+<li>Bass Tuner, Clarity a Equal Loudness podle ISO 226 s kalibrací na tvou hlasitost</li>
+<li>Bass Boost, Loudness, Virtualizer a dozvuk z Androidu, pokud je zařízení má</li>
+</ul>
+
+<b>Každodenní použití</b>
+<ul>
+<li>Profil pro každý výstup (reproduktor, kabel, USB, Bluetooth), který se přepíná sám</li>
+<li>Presety, import a export</li>
+<li>Záloha do souboru a volitelná synchronizace přes WebDAV s vlastním serverem</li>
+<li>Dlaždice rychlého nastavení, spuštění po startu, vestavěná nápověda</li>
+<li>Čtyři motivy; čeština, angličtina a němčina</li>
+</ul>
+
+<b>Soukromí</b>
+Ekval nežádá o mikrofon ani nahrávání. Bez synchronizace přes WebDAV nic nikam neposílá; oprávnění k síti má jen kvůli ní.
+
+<b>Omezení</b>
+Bez rootu Ekval upraví zvuk jen aplikacím, které to dovolí: většina přehrávačů hudby ohlašuje své zvukové relace; u ostatních se Ekval připojí na globální výstup, pokud to zařízení umožní. Efekty, které potřebují nativní ovladač, nejsou v rozsahu.

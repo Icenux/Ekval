@@ -6,17 +6,16 @@ System-wide equalizer for Android, in the spirit of Wavelet, free and open sourc
 
 ## Features
 
-- EQ with two stages: **pre-EQ** for headphone correction (AutoEq), **post-EQ** for your own sound; optional separate left/right EQ; presets.
+- EQ with two stages: **pre-EQ** for headphone correction, **post-EQ** (graphic, 5 to 31 bands) for your own sound; optional separate left/right EQ; presets.
 - Compressor (simple and advanced), dynamic EQ, limiter, attenuator with automatic headroom, balance.
 - Bass Tuner, Bass Boost, Loudness, Clarity, Equal Loudness with calibration, reverb and virtualizer where the device supports them.
 - A profile per output type (speaker, wired, USB, Bluetooth) that switches automatically.
-- Headphone catalog with [AutoEq](https://github.com/jaakkopasanen/AutoEq) corrections bundled in the app (you can ask for additions).
 - Backup to a file, Android Auto Backup and optional WebDAV sync.
 - Four themes (Light, AMOLED, Sahara, Aqua), Czech, English and German, built-in help.
 
 ## What it will not do
 
-Effects that need a native audio driver and root (Tube, AnalogX, convolver, stereo imager, crossfeed and similar ones from ViPER4Android) are out of scope. Ekval does not ask for microphone or recording permission and does not store the names or addresses of your devices.
+Effects that need a native audio driver and root (Tube, AnalogX, convolver, stereo imager, crossfeed and similar ones from ViPER4Android) are out of scope. Ekval does not ask for microphone or recording permission. Names of Bluetooth and USB devices stay in the phone, so that each keeps its settings; they are never in exported files, backups to WebDAV or the log.
 
 ## Tech
 
@@ -45,6 +44,10 @@ The same checks run in CI on every pull request. Modules:
 - `data` – settings model and storage
 
 All user-facing texts are string resources in English (`values`), Czech (`values-cs`) and German (`values-de`).
+
+## Releasing
+
+A release is a tag `X.Y.Z` on `main`. Before tagging, move the *Unreleased* notes in [CHANGELOG.md](CHANGELOG.md) under the new version. The [release workflow](.github/workflows/release.yml) builds the unsigned APK from the tag and opens a draft release with those notes; the signing key never leaves the maintainer, who signs the APK locally and uploads it to the draft. Store texts for F-Droid are in [fastlane/metadata](fastlane/metadata/android).
 
 ## License
 

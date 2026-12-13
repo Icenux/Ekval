@@ -1,0 +1,30 @@
+Ekval is a system-wide equalizer for Android that works without root, on top of the audio effects Android provides.
+
+<b>Equalizer</b>
+<ul>
+<li>Pre-EQ for headphone correction and a graphic post-EQ with 5, 10, 15 or 31 bands</li>
+<li>Separate left and right channel if you want</li>
+<li>Preamp with automatic headroom, limiter and balance</li>
+</ul>
+
+<b>Effects</b>
+<ul>
+<li>Compressor with simple presets or per-band settings, and dynamic EQ</li>
+<li>Bass Tuner, Clarity and Equal Loudness after ISO 226 with calibration to your volume</li>
+<li>Android's Bass Boost, Loudness, Virtualizer and Reverb where your device has them</li>
+</ul>
+
+<b>Everyday use</b>
+<ul>
+<li>A profile per output (speaker, wired, USB, Bluetooth) that switches by itself</li>
+<li>Presets, import and export</li>
+<li>Backup to a file and optional sync over WebDAV with your own server</li>
+<li>Quick settings tile, start after boot, built-in help</li>
+<li>Four themes; English, Czech and German</li>
+</ul>
+
+<b>Privacy</b>
+Ekval asks for no microphone or recording permission. Without WebDAV sync it sends nothing anywhere; the network permission exists only for that sync.
+
+<b>Limits</b>
+Without root, Ekval can only shape the sound of apps that let it: most music players announce their audio sessions; for the others Ekval attaches to the global output where the device allows it. Effects that need a native driver are out of scope.

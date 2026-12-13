@@ -1,0 +1,72 @@
+# Builds the release APK from a version tag (X.Y.Z) on main and opens a draft release with the
+# notes from CHANGELOG.md. The APK is unsigned: the signing key never comes to GitHub. The
+# maintainer signs it locally and uploads it to the draft before publishing.
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the build number counts commits
+          persist-credentials: false
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: The changelog has this version
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Check and build
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          ./gradlew --no-daemon lint testDebugUnitTest ktlintCheck detekt assembleRelease "-Pekval.version=$VERSION"
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/ekval-$VERSION-unsigned.apk"
+          (cd dist && sha256sum ./*.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ekval-${{ github.ref_name }}
+          path: |
+            dist/
+            notes.md
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only to open the draft release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ekval-${{ github.ref_name }}
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Ekval $VERSION" --notes-file notes.md

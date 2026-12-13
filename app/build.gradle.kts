@@ -1,6 +1,12 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Lists the licences of every library in the build, offline, for Settings → Licences.
+    alias(libs.plugins.aboutlibraries)
+}
+
+aboutLibraries {
+    offlineMode = true
 }
 
 // The build number is the number of commits; the version name comes from the release tag.
@@ -41,6 +47,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     androidResources {

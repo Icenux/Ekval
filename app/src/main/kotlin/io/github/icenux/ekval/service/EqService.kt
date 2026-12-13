@@ -12,11 +12,13 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import androidx.core.net.toUri
 import io.github.icenux.ekval.MainActivity
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.app
 import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.OutputType
+import io.github.icenux.ekval.ui.Routes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,7 +40,7 @@ class EqService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel(this)
-        val notification = notification(app.outputs.output.value)
+        val notification = notification(app.outputs.output.value, app.backend.state.value.hasFailure)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -53,11 +55,14 @@ class EqService : Service() {
         app.serviceRunning.value = true
         app.serviceStartedAt.value = System.currentTimeMillis()
         scope.launch {
-            combine(app.settings.settings, app.outputs.output) { settings, output -> settings.enabled to output }
+            combine(app.settings.settings, app.outputs.output, app.backend.state) { settings, output, backend ->
+                Triple(settings.enabled, output, backend.hasFailure)
+            }
                 .distinctUntilChanged()
-                .collect { (enabled, output) ->
+                .collect { (enabled, output, failed) ->
                     if (enabled) {
-                        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(output))
+                        getSystemService(NotificationManager::class.java)
+                            .notify(NOTIFICATION_ID, notification(output, failed))
                     } else {
                         stopSelf()
                     }
@@ -77,19 +82,27 @@ class EqService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(output: OutputDevice): Notification {
+    /** When the effect cannot be attached, the notification says so and opens Device compatibility. */
+    private fun notification(output: OutputDevice, failed: Boolean): Notification {
+        val target = Intent(this, MainActivity::class.java)
+        if (failed) target.setAction(Intent.ACTION_VIEW).setData((Routes.DEEP_LINK_BASE + Routes.COMPATIBILITY).toUri())
         val open = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            target,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val text = if (failed) {
+            getString(R.string.notification_failed_text)
+        } else {
+            getString(R.string.notification_service_text, output.name ?: getString(output.type.labelRes))
+        }
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.notification_service_title))
-            .setContentText(
-                getString(R.string.notification_service_text, output.name ?: getString(output.type.labelRes))
+            .setContentTitle(
+                getString(if (failed) R.string.eq_not_attached_title else R.string.notification_service_title)
             )
+            .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

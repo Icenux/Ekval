@@ -52,6 +52,7 @@ fun BassTunerScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         viewModel.editEffects { it.copy(bassTuner = transform(it.bassTuner)) }
     EffectPage(
         title = stringResource(R.string.bass_tuner_title),
+        help = R.string.help_ctx_bass_tuner,
         enabled = bass.enabled,
         onEnabled = { on -> edit { it.copy(enabled = on) } },
         onBack = onBack,

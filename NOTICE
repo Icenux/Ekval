@@ -7,8 +7,12 @@ This product bundles third-party material:
 
 - Roboto (app/src/main/res/font/roboto.ttf), Copyright 2011 The Roboto Project Authors,
   licensed under the SIL Open Font License, Version 1.1.
-- Material Symbols Rounded icons (app/src/main/res/drawable/ic_*.xml), Copyright Google LLC,
+- Material Symbols Rounded icons (the other app/src/main/res/drawable/ic_*.xml), Copyright Google LLC,
   licensed under the Apache License, Version 2.0.
-- The headphone correction formats (ParametricEQ, GraphicEQ) follow AutoEq
-  (https://github.com/jaakkopasanen/AutoEq), Copyright (c) 2018-2022 Jaakko Pasanen,
-  licensed under the MIT License. Ekval reads files in these formats; it contains no code from AutoEq.
+- The icons ic_add, ic_bass, ic_clarity, ic_compress, ic_dynamic, ic_ear, ic_help, ic_language,
+  ic_loudness, ic_reverb, ic_search, ic_virtualizer and ic_volume_up are drawn for Ekval and
+  licensed with it under the Apache License, Version 2.0.
+- The equal-loudness contours follow the tables of ISO 226:2003.
+
+The licences of the libraries in the build are listed in the app (Settings → About Ekval →
+Third-party licences); the list is generated from the build's dependencies.

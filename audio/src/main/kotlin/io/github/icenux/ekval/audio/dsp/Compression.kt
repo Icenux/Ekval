@@ -1,5 +1,6 @@
 package io.github.icenux.ekval.audio.dsp
 
+import io.github.icenux.ekval.data.model.BassTuner
 import io.github.icenux.ekval.data.model.BassType
 import io.github.icenux.ekval.data.model.Compressor
 import io.github.icenux.ekval.data.model.CompressorBand
@@ -51,7 +52,9 @@ fun compressorBands(compressor: Compressor): List<CompressorBand> = if (compress
 
 /** Over this much above the threshold the dynamic EQ reaches its full gain. */
 private const val DYNAMIC_RANGE_DB = 12.0
-private const val MAX_RATIO = 50.0
+
+/** The steepest ratio: a dynamic band at full cut, nearly a limiter. */
+private const val STEEPEST_RATIO = 50.0
 
 /**
  * A dynamic EQ band as a compressor: it lowers by up to |gain| once the signal is
@@ -59,7 +62,13 @@ private const val MAX_RATIO = 50.0
  */
 fun dynamicBand(band: DynamicBand): CompressorBand {
     val cut = abs(band.gainDb.coerceAtMost(0.0)).coerceAtMost(DYNAMIC_RANGE_DB)
-    val ratio = if (cut >= DYNAMIC_RANGE_DB) MAX_RATIO else (1 / (1 - cut / DYNAMIC_RANGE_DB)).coerceAtMost(MAX_RATIO)
+    val ratio = if (cut >=
+        DYNAMIC_RANGE_DB
+    ) {
+        STEEPEST_RATIO
+    } else {
+        (1 / (1 - cut / DYNAMIC_RANGE_DB)).coerceAtMost(STEEPEST_RATIO)
+    }
     return CompressorBand(band.thresholdDb, ratio, band.attackMs, band.releaseMs, kneeDb = 2.0)
 }
 
@@ -90,11 +99,17 @@ fun composeMbc(effects: Effects): List<MbcBandConfig> {
     val regions = buildList {
         if (effects.dynamicEq.enabled) {
             effects.dynamicEq.bands.take(DynamicEq.MAX_BANDS).forEach {
-                add(Region(it.frequencyHz / HALF_OCTAVE, it.frequencyHz * HALF_OCTAVE, dynamicBand(it)))
+                val hz = it.frequencyHz.within(MIN_FREQUENCY_HZ, MAX_FREQUENCY_HZ, MIN_FREQUENCY_HZ)
+                add(Region(hz / HALF_OCTAVE, hz * HALF_OCTAVE, dynamicBand(it)))
             }
         }
         if (effects.bassTuner.enabled) {
-            bassBand(effects.bassTuner.type)?.let { add(Region(MIN_FREQUENCY_HZ, effects.bassTuner.cutoffHz, it)) }
+            val cutoff = effects.bassTuner.cutoffHz.within(
+                BassTuner.MIN_CUTOFF_HZ,
+                BassTuner.MAX_CUTOFF_HZ,
+                BassTuner.MIN_CUTOFF_HZ
+            )
+            bassBand(effects.bassTuner.type)?.let { add(Region(MIN_FREQUENCY_HZ, cutoff, it)) }
         }
         if (effects.compressor.enabled) {
             val edges = listOf(MIN_FREQUENCY_HZ) + Compressor.CROSSOVERS_HZ + MAX_FREQUENCY_HZ
@@ -107,8 +122,28 @@ fun composeMbc(effects: Effects): List<MbcBandConfig> {
         .distinct()
         .sorted()
         .toMutableList()
+    splitUntilFull(edges)
+    var low = MIN_FREQUENCY_HZ
+    return edges.take(MBC_BANDS).map { high ->
+        val middle = sqrt(low * high)
+        low = high
+        val band = (regions.firstOrNull { middle >= it.lowHz && middle < it.highHz }?.band ?: PASS).safe()
+        MbcBandConfig(
+            cutoffHz = high.toFloat(),
+            attackMs = band.attackMs.toFloat(),
+            releaseMs = band.releaseMs.toFloat(),
+            ratio = band.ratio.toFloat(),
+            thresholdDb = band.thresholdDb.toFloat(),
+            kneeDb = band.kneeDb.toFloat(),
+            preGainDb = band.preGainDb.toFloat(),
+            postGainDb = band.makeupDb.toFloat()
+        )
+    }
+}
+
+/** Splits the widest band (on a logarithmic axis) until there are [MBC_BANDS]; each half keeps its settings. */
+private fun splitUntilFull(edges: MutableList<Double>) {
     while (edges.size < MBC_BANDS) {
-        // Split the widest band (on a logarithmic axis); it keeps its settings on both sides.
         var widest = 0
         var widestSpan = 0.0
         var low = MIN_FREQUENCY_HZ
@@ -123,23 +158,35 @@ fun composeMbc(effects: Effects): List<MbcBandConfig> {
         val lowEdge = if (widest == 0) MIN_FREQUENCY_HZ else edges[widest - 1]
         edges.add(widest, sqrt(lowEdge * edges[widest]))
     }
-    var low = MIN_FREQUENCY_HZ
-    return edges.take(MBC_BANDS).map { high ->
-        val middle = sqrt(low * high)
-        low = high
-        val band = regions.firstOrNull { middle >= it.lowHz && middle < it.highHz }?.band ?: PASS
-        MbcBandConfig(
-            cutoffHz = high.toFloat(),
-            attackMs = band.attackMs.toFloat(),
-            releaseMs = band.releaseMs.toFloat(),
-            ratio = band.ratio.coerceAtLeast(1.0).toFloat(),
-            thresholdDb = band.thresholdDb.coerceAtMost(0.0).toFloat(),
-            kneeDb = band.kneeDb.coerceAtLeast(0.0).toFloat(),
-            preGainDb = band.preGainDb.toFloat(),
-            postGainDb = band.makeupDb.toFloat()
-        )
-    }
 }
+
+/** The limits of every band setting, the same as the controls offer. Imported presets can hold anything. */
+object BandLimits {
+    const val MIN_THRESHOLD_DB = -60.0
+
+    /** The steepest ratio the controls offer; the dynamic EQ may go further. */
+    const val MAX_RATIO = 20.0
+    const val MIN_ATTACK_MS = 0.1
+    const val MAX_ATTACK_MS = 200.0
+    const val MIN_RELEASE_MS = 10.0
+    const val MAX_RELEASE_MS = 2_000.0
+    const val MAX_KNEE_DB = 24.0
+    const val MAX_GAIN_DB = 12.0
+}
+
+private fun Double.within(min: Double, max: Double, fallback: Double): Double =
+    if (isFinite()) coerceIn(min, max) else fallback
+
+/** [this] with every value inside [BandLimits]; a value that is not a number becomes harmless. */
+fun CompressorBand.safe(): CompressorBand = CompressorBand(
+    thresholdDb = thresholdDb.within(BandLimits.MIN_THRESHOLD_DB, 0.0, 0.0),
+    ratio = ratio.within(1.0, STEEPEST_RATIO, 1.0),
+    attackMs = attackMs.within(BandLimits.MIN_ATTACK_MS, BandLimits.MAX_ATTACK_MS, BandLimits.MIN_ATTACK_MS),
+    releaseMs = releaseMs.within(BandLimits.MIN_RELEASE_MS, BandLimits.MAX_RELEASE_MS, BandLimits.MIN_RELEASE_MS),
+    kneeDb = kneeDb.within(0.0, BandLimits.MAX_KNEE_DB, 0.0),
+    preGainDb = preGainDb.within(-BandLimits.MAX_GAIN_DB, BandLimits.MAX_GAIN_DB, 0.0),
+    makeupDb = makeupDb.within(-BandLimits.MAX_GAIN_DB, BandLimits.MAX_GAIN_DB, 0.0)
+)
 
 /**
  * The output level of a compressor band for an input level, both in dBFS, with a soft knee:

@@ -45,6 +45,7 @@ import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.model.ThemeChoice
 import io.github.icenux.ekval.ui.MainViewModel
+import io.github.icenux.ekval.ui.Routes
 import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SectionHeading
@@ -64,7 +65,9 @@ private val ThemeChoice.labelRes: Int
     }
 
 @Composable
-fun SettingsScreen(viewModel: MainViewModel, onOpenService: () -> Unit) {
+fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var choosingLanguage by remember { mutableStateOf(false) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val current = settings ?: Settings()
     val systemDark = isSystemInDarkTheme()
@@ -139,7 +142,50 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenService: () -> Unit) {
                 title = stringResource(R.string.service_page_title),
                 subtitle = stringResource(R.string.service_page_subtitle),
                 icon = R.drawable.ic_power_settings_new,
-                onClick = onOpenService
+                onClick = { onOpen(Routes.SERVICE) }
+            )
+            LinkRow(
+                title = stringResource(R.string.language_title),
+                subtitle = languageName(context),
+                icon = R.drawable.ic_language,
+                onClick = { choosingLanguage = true }
+            )
+            if (choosingLanguage) LanguageDialog(onDismiss = { choosingLanguage = false })
+        }
+        SectionHeading(stringResource(R.string.settings_troubleshooting))
+        SectionCard {
+            LinkRow(
+                title = stringResource(R.string.compat_title),
+                subtitle = stringResource(R.string.compat_subtitle),
+                icon = R.drawable.ic_check,
+                onClick = { onOpen(Routes.COMPATIBILITY) }
+            )
+            LinkRow(
+                title = stringResource(R.string.permissions_title),
+                subtitle = stringResource(R.string.permissions_subtitle),
+                icon = R.drawable.ic_notifications,
+                onClick = { onOpen(Routes.PERMISSIONS) }
+            )
+            LinkRow(
+                title = stringResource(R.string.log_title),
+                subtitle = stringResource(R.string.log_subtitle),
+                icon = R.drawable.ic_info,
+                onClick = { onOpen(Routes.LOG) }
+            )
+        }
+        SectionHeading(stringResource(R.string.settings_about))
+        SectionCard {
+            LinkRow(
+                title = stringResource(R.string.help_title),
+                subtitle = stringResource(R.string.help_subtitle),
+                icon = R.drawable.ic_help,
+                onClick = { onOpen(Routes.HELP) }
+            )
+            LinkRow(
+                title = stringResource(R.string.about_title),
+                subtitle = stringResource(R.string.about_subtitle),
+                icon = R.drawable.ic_info,
+                onClick = { onOpen(Routes.ABOUT) }
             )
         }
     }

@@ -50,6 +50,7 @@ fun ClarityScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val locale = currentLocale()
     EffectPage(
         title = stringResource(R.string.clarity_title),
+        help = R.string.help_ctx_clarity,
         enabled = clarity.enabled,
         onEnabled = { on -> viewModel.editEffects { it.copy(clarity = it.clarity.copy(enabled = on)) } },
         onBack = onBack,
@@ -98,6 +99,7 @@ private fun BuiltInPage(
     enabled: Boolean,
     onEnabled: (Boolean) -> Unit,
     onBack: () -> Unit,
+    help: Int,
     content: @Composable () -> Unit
 ) {
     val backend by viewModel.backend.collectAsStateWithLifecycle()
@@ -109,6 +111,7 @@ private fun BuiltInPage(
         onBack = onBack,
         description = description,
         switchable = supported,
+        help = help,
         header = {
             when {
                 !supported -> InfoCard(
@@ -142,7 +145,8 @@ fun BassBoostScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         stringResource(R.string.bass_boost_description),
         boost.enabled,
         { on -> viewModel.editEffects { it.copy(bassBoost = it.bassBoost.copy(enabled = on)) } },
-        onBack
+        onBack,
+        R.string.help_ctx_bass_boost
     ) {
         SectionCard {
             LabeledSlider(
@@ -170,7 +174,8 @@ fun LoudnessScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         stringResource(R.string.loudness_description),
         loudness.enabled,
         { on -> viewModel.editEffects { it.copy(loudness = it.loudness.copy(enabled = on)) } },
-        onBack
+        onBack,
+        R.string.help_ctx_loudness
     ) {
         SectionCard {
             LabeledSlider(
@@ -197,7 +202,8 @@ fun VirtualizerScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         stringResource(R.string.virtualizer_description),
         virtualizer.enabled,
         { on -> viewModel.editEffects { it.copy(virtualizer = it.virtualizer.copy(enabled = on)) } },
-        onBack
+        onBack,
+        R.string.help_ctx_virtualizer
     ) {
         SectionCard {
             LabeledSlider(
@@ -235,7 +241,8 @@ fun ReverbScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         stringResource(R.string.reverb_description),
         reverb.enabled,
         { on -> viewModel.editEffects { it.copy(reverb = it.reverb.copy(enabled = on)) } },
-        onBack
+        onBack,
+        R.string.help_ctx_reverb
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ReverbRoom.entries.forEach { room ->

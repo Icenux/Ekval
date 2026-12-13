@@ -41,6 +41,7 @@ fun EqualLoudnessScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         viewModel.editEffects { it.copy(equalLoudness = transform(it.equalLoudness)) }
     EffectPage(
         title = stringResource(R.string.equal_loudness_title),
+        help = R.string.help_ctx_equal_loudness,
         enabled = loudness.enabled,
         onEnabled = { on -> edit { it.copy(enabled = on) } },
         onBack = onBack,

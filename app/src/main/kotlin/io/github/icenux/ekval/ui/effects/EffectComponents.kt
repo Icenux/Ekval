@@ -34,6 +34,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -52,6 +56,9 @@ import androidx.compose.ui.unit.dp
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.dsp.Response
 import io.github.icenux.ekval.ui.components.CardShape
+import io.github.icenux.ekval.ui.help.ContextHelp
+import io.github.icenux.ekval.ui.help.HelpArticle
+import io.github.icenux.ekval.ui.help.LocalHelpNavigator
 import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.pow
@@ -72,6 +79,7 @@ fun EffectPage(
     onBack: () -> Unit,
     description: String? = null,
     switchable: Boolean = true,
+    @StringRes help: Int? = null,
     header: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -86,6 +94,24 @@ fun EffectPage(
                     }
                 },
                 actions = {
+                    if (help != null) {
+                        var showing by remember { mutableStateOf(false) }
+                        val openArticle = LocalHelpNavigator.current
+                        IconButton(onClick = { showing = true }) {
+                            Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_about_effect, title))
+                        }
+                        if (showing) {
+                            ContextHelp(
+                                title = title,
+                                text = help,
+                                onOpenArticle = {
+                                    showing = false
+                                    openArticle(HelpArticle.EFFECTS)
+                                },
+                                onDismiss = { showing = false }
+                            )
+                        }
+                    }
                     val label = stringResource(R.string.effect_switch, title)
                     Switch(
                         checked = enabled,

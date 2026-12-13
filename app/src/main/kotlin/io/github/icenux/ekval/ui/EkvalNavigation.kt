@@ -18,6 +18,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -53,8 +54,17 @@ import io.github.icenux.ekval.ui.effects.ReverbScreen
 import io.github.icenux.ekval.ui.effects.VirtualizerScreen
 import io.github.icenux.ekval.ui.eq.EqScreen
 import io.github.icenux.ekval.ui.eq.iconRes
+import io.github.icenux.ekval.ui.help.HelpArticle
+import io.github.icenux.ekval.ui.help.HelpArticleScreen
+import io.github.icenux.ekval.ui.help.HelpScreen
+import io.github.icenux.ekval.ui.help.LocalHelpNavigator
 import io.github.icenux.ekval.ui.outputs.OutputsScreen
 import io.github.icenux.ekval.ui.presets.PresetsScreen
+import io.github.icenux.ekval.ui.settings.AboutScreen
+import io.github.icenux.ekval.ui.settings.CompatibilityScreen
+import io.github.icenux.ekval.ui.settings.LicencesScreen
+import io.github.icenux.ekval.ui.settings.LogScreen
+import io.github.icenux.ekval.ui.settings.PermissionsScreen
 import io.github.icenux.ekval.ui.settings.ServiceScreen
 import io.github.icenux.ekval.ui.settings.SettingsScreen
 
@@ -74,6 +84,20 @@ fun EkvalNavigation(viewModel: MainViewModel) {
     val entry by navController.currentBackStackEntryAsState()
     val destination = entry?.destination
     val showBar = destination?.route == null || destination.route in topLevelRoutes
+    CompositionLocalProvider(
+        LocalHelpNavigator provides { article -> navController.navigate(Routes.helpArticle(article.id)) }
+    ) {
+        Shell(navController, viewModel, destination, showBar)
+    }
+}
+
+@Composable
+private fun Shell(
+    navController: NavHostController,
+    viewModel: MainViewModel,
+    destination: androidx.navigation.NavDestination?,
+    showBar: Boolean
+) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         // Every page handles the status bar itself; the bar below handles the navigation bar.
@@ -118,10 +142,27 @@ fun EkvalNavigation(viewModel: MainViewModel) {
                 page(Routes.OUTPUTS) { OutputsScreen(viewModel, onOpenEq = { navController.openTab(Routes.EQ_TAB) }) }
             }
             navigation(startDestination = Routes.SETTINGS, route = Routes.SETTINGS_TAB) {
-                page(Routes.SETTINGS) {
-                    SettingsScreen(viewModel, onOpenService = { navController.navigate(Routes.SERVICE) })
-                }
+                page(Routes.SETTINGS) { SettingsScreen(viewModel, onOpen = { navController.navigate(it) }) }
                 page(Routes.SERVICE) { ServiceScreen(viewModel, onBack = { navController.popBackStack() }) }
+                val settingsBack: () -> Unit = { navController.popBackStack() }
+                page(Routes.COMPATIBILITY) {
+                    CompatibilityScreen(viewModel, settingsBack, onOpenLog = { navController.navigate(Routes.LOG) })
+                }
+                page(Routes.PERMISSIONS) { PermissionsScreen(settingsBack) }
+                page(Routes.LOG) { LogScreen(viewModel, settingsBack) }
+                page(Routes.ABOUT) {
+                    AboutScreen(settingsBack, onOpenLicences = { navController.navigate(Routes.LICENCES) })
+                }
+                page(Routes.LICENCES) { LicencesScreen(settingsBack) }
+                page(Routes.HELP) {
+                    HelpScreen(settingsBack, onOpenArticle = { navController.navigate(Routes.helpArticle(it.id)) })
+                }
+                composable(
+                    Routes.HELP_ARTICLE,
+                    deepLinks = listOf(navDeepLink { uriPattern = Routes.DEEP_LINK_BASE + Routes.HELP_ARTICLE })
+                ) { entry ->
+                    HelpArticleScreen(HelpArticle.of(entry.arguments?.getString("id")), settingsBack)
+                }
             }
         }
     }
@@ -133,7 +174,8 @@ private fun NavGraphBuilder.eqTab(navController: NavHostController, viewModel: M
             EqScreen(
                 viewModel,
                 onOpenAttenuator = { navController.navigate(Routes.ATTENUATOR) },
-                onOpenPresets = { navController.navigate(Routes.PRESETS) }
+                onOpenPresets = { navController.navigate(Routes.PRESETS) },
+                onOpenCompatibility = { navController.navigate(Routes.COMPATIBILITY) }
             )
         }
         page(Routes.ATTENUATOR) { AttenuatorScreen(viewModel, onBack = { navController.popBackStack() }) }

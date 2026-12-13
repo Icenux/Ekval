@@ -81,7 +81,12 @@ import kotlin.math.abs
 import kotlin.math.ln
 
 @Composable
-fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPresets: () -> Unit) {
+fun EqScreen(
+    viewModel: MainViewModel,
+    onOpenAttenuator: () -> Unit,
+    onOpenPresets: () -> Unit,
+    onOpenCompatibility: () -> Unit = {}
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val output by viewModel.output.collectAsStateWithLifecycle()
     val backend by viewModel.backend.collectAsStateWithLifecycle()
@@ -128,7 +133,8 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
                         title = stringResource(R.string.eq_not_attached_title),
                         text = stringResource(R.string.eq_not_attached_text),
                         icon = R.drawable.ic_error,
-                        error = true
+                        error = true,
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onOpenCompatibility)
                     )
                 }
                 Surface(

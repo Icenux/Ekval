@@ -128,10 +128,10 @@ private fun Context.requestTile() {
     ) { }
 }
 
-private fun Context.isUnrestricted(): Boolean =
+internal fun Context.isUnrestricted(): Boolean =
     getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
-private fun Context.startSafely(intent: Intent, fallback: Intent? = null) {
+internal fun Context.startSafely(intent: Intent, fallback: Intent? = null) {
     try {
         startActivity(intent)
     } catch (e: ActivityNotFoundException) {
@@ -157,7 +157,7 @@ private fun Context.openChannelSettings() {
  * user take it back.
  */
 @SuppressLint("BatteryLife")
-private fun Context.openBatterySettings(unrestricted: Boolean) {
+internal fun Context.openBatterySettings(unrestricted: Boolean) {
     val list = Intent(SystemSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
     if (unrestricted) {
         startSafely(list)

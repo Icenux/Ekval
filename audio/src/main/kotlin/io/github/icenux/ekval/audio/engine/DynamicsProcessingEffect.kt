@@ -102,5 +102,13 @@ class DynamicsProcessingEffect(session: Int, shape: EffectShape) : EngineEffect 
         private const val NOISE_GATE_DB = -90f
 
         val Factory = EngineEffectFactory(::DynamicsProcessingEffect)
+
+        /** The device implements the platform effect the whole app is built on. */
+        fun supported(): Boolean = try {
+            android.media.audiofx.AudioEffect.queryEffects().orEmpty()
+                .any { it.type == android.media.audiofx.AudioEffect.EFFECT_TYPE_DYNAMICS_PROCESSING }
+        } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: RuntimeException) {
+            false
+        }
     }
 }

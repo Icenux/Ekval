@@ -161,4 +161,27 @@ class EffectsTest {
         assertNull(config.virtualizerStrength)
         assertNull(config.reverb)
     }
+
+    @Test
+    fun anImportedBandCannotGoBeyondTheControls() {
+        val wild = CompressorBand(
+            thresholdDb = 40.0,
+            ratio = Double.NaN,
+            attackMs = -5.0,
+            releaseMs = 1e9,
+            kneeDb = -3.0,
+            preGainDb = 90.0,
+            makeupDb = Double.POSITIVE_INFINITY
+        )
+        val compressor = Compressor(enabled = true, preset = CompressorPreset.CUSTOM, bands = List(4) { wild })
+        composeMbc(Effects(compressor = compressor)).forEach {
+            assertTrue(it.thresholdDb <= 0f)
+            assertEquals(1f, it.ratio, 0f)
+            assertTrue(it.attackMs >= BandLimits.MIN_ATTACK_MS.toFloat())
+            assertTrue(it.releaseMs <= BandLimits.MAX_RELEASE_MS.toFloat())
+            assertTrue(it.kneeDb >= 0f)
+            assertTrue(it.preGainDb <= BandLimits.MAX_GAIN_DB.toFloat())
+            assertEquals(0f, it.postGainDb, 0f)
+        }
+    }
 }

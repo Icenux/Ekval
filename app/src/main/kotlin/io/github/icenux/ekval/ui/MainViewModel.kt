@@ -50,6 +50,22 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
     val serviceStartedAt: StateFlow<Long?> = app.serviceStartedAt
     val volumePercent: StateFlow<Int> = app.volume.percent
     val builtInSupport: Set<BuiltInKind> get() = app.builtInSupport
+    val engineSupported: Boolean get() = app.engineSupported
+    val logLines: StateFlow<List<String>> = app.log.lines
+
+    fun clearLog() = app.log.clear()
+
+    /** Writes the log to a file the user picked. */
+    fun exportLog(uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    app.contentResolver.openOutputStream(uri)?.use { it.write(app.log.text().toByteArray()) } != null
+                }.getOrDefault(false)
+            }
+            onDone(ok)
+        }
+    }
 
     /** The profile of the current output, including edits that are still being written. */
     val profile: StateFlow<Profile> = combine(settings, output, edit) { stored, output, edit ->

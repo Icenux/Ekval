@@ -14,8 +14,15 @@ class SessionReceiver : BroadcastReceiver() {
         val sender = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME)
         val registry = context.app.sessions
         when (intent.action) {
-            AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> registry.opened(session, sender)
-            AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> registry.closed(session)
+            AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
+                registry.opened(session, sender)
+                context.app.log.add("session $session opened by ${sender ?: "unknown app"}")
+            }
+
+            AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
+                registry.closed(session)
+                context.app.log.add("session $session closed")
+            }
         }
     }
 

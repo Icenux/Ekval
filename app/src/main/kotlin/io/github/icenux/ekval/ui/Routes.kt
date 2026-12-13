@@ -24,6 +24,15 @@ object Routes {
     const val OUTPUTS = "outputs"
     const val SETTINGS = "settings"
     const val SERVICE = "settings/service"
+    const val COMPATIBILITY = "settings/compatibility"
+    const val PERMISSIONS = "settings/permissions"
+    const val LOG = "settings/log"
+    const val ABOUT = "settings/about"
+    const val LICENCES = "settings/licences"
+    const val HELP = "settings/help"
+    const val HELP_ARTICLE = "settings/help/{id}"
+
+    fun helpArticle(id: String) = "settings/help/$id"
 
     /** Pages can be opened from outside the app's own screens (notifications) through these links. */
     const val DEEP_LINK_BASE = "ekval://app/"

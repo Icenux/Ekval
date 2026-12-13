@@ -120,6 +120,7 @@ fun CompressorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var advanced by rememberSaveable { mutableStateOf(compressor.preset == CompressorPreset.CUSTOM) }
     EffectPage(
         title = stringResource(R.string.compressor_title),
+        help = R.string.help_ctx_compressor,
         enabled = compressor.enabled,
         onEnabled = { on -> edit { it.copy(enabled = on) } },
         onBack = onBack,
@@ -332,6 +333,7 @@ fun DynamicEqScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
     EffectPage(
         title = stringResource(R.string.dynamic_eq_title),
+        help = R.string.help_ctx_dynamic_eq,
         enabled = eq.enabled,
         onEnabled = { on -> edit { it.copy(enabled = on) } },
         onBack = onBack,

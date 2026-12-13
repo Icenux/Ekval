@@ -11,12 +11,18 @@ import io.github.icenux.ekval.audio.output.VolumeMonitor
 import io.github.icenux.ekval.audio.session.SessionRegistry
 import io.github.icenux.ekval.data.store.SettingsStore
 import io.github.icenux.ekval.engine.EngineController
+import io.github.icenux.ekval.log.EventLog
+import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Holds the parts of the app that live as long as the process. */
 class EkvalApp : Application() {
@@ -58,9 +64,48 @@ class EkvalApp : Application() {
         )
     }
 
+    /** What the service and the effect did; see [EventLog]. */
+    val log: EventLog by lazy { EventLog(File(filesDir, "events.log")) }
+
+    /** The device has the platform effect the app needs. */
+    val engineSupported: Boolean by lazy { DynamicsProcessingEffect.supported() }
+
     override fun onCreate() {
         super.onCreate()
         engine.start(scope)
+        recordEvents()
+    }
+
+    /** Writes the changes of service, output, sessions and effect to the log. */
+    private fun recordEvents() {
+        scope.launch {
+            serviceRunning.drop(1).collect { log.add(if (it) "service started" else "service stopped") }
+        }
+        scope.launch {
+            // The type only: the log never names a device.
+            outputs.output.map { it.type }.distinctUntilChanged().collect { log.add("output: ${it.name.lowercase()}") }
+        }
+        scope.launch {
+            backend.state.map { Triple(it.attachedCount, it.sessions.size - it.attachedCount, it.lastError) }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { (attached, failed, error) ->
+                    log.add(
+                        "effect: attached to $attached, failed on $failed" + (error?.let { "; last error: $it" } ?: "")
+                    )
+                }
+        }
+        scope.launch {
+            backend.state.map { it.refusedBuiltIns }.distinctUntilChanged().drop(1).collect { refused ->
+                if (refused.isNotEmpty()) {
+                    log.add(
+                        "refused built-in effects: ${refused.joinToString {
+                            it.name.lowercase()
+                        }}"
+                    )
+                }
+            }
+        }
     }
 }
 

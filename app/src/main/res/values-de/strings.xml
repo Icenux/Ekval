@@ -201,21 +201,4 @@
     <string name="preset_load_replaces">Das Preset hat eine andere Kopfhörerkorrektur: %1$s wird durch %2$s ersetzt.</string>
     <string name="preset_load_removes">Das Preset hat keine Kopfhörerkorrektur: %1$s wird ausgeschaltet.</string>
     <string name="preset_load_adds">Das Preset fügt die Kopfhörerkorrektur %1$s hinzu.</string>
-    <string name="catalog_open">Kopfhörer wählen</string>
-    <string name="catalog_title">Kopfhörerkatalog</string>
-    <string name="catalog_search">Nach Name oder Marke suchen</string>
-    <string name="catalog_clear">Suche löschen</string>
-    <string name="catalog_all">Alle</string>
-    <string name="catalog_over_ear">Over-Ear</string>
-    <string name="catalog_in_ear">In-Ear</string>
-    <string name="catalog_earbud">Earbuds</string>
-    <string name="catalog_measured_by">Gemessen von %1$s</string>
-    <string name="catalog_request_title">Fehlen deine Kopfhörer?</string>
-    <string name="catalog_request_text">Bitte um Ergänzung. Die Profile stammen von AutoEq; neue kommen hinzu, sobald jemand die Kopfhörer gemessen hat.</string>
-    <string name="catalog_request_action">Ergänzung anfragen</string>
-    <string name="catalog_source">Korrekturen von AutoEq (MIT), Version %1$s. Funktioniert ohne Internet.</string>
-    <plurals name="catalog_count">
-        <item quantity="one">%1$d Kopfhörer</item>
-        <item quantity="other">%1$d Kopfhörer</item>
-    </plurals>
 </resources>

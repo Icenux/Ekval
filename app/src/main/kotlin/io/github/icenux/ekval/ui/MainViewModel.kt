@@ -11,8 +11,6 @@ import io.github.icenux.ekval.audio.dsp.composeEngineConfig
 import io.github.icenux.ekval.audio.engine.BackendState
 import io.github.icenux.ekval.data.autoeq.ImportError
 import io.github.icenux.ekval.data.autoeq.ImportException
-import io.github.icenux.ekval.data.catalog.Catalog
-import io.github.icenux.ekval.data.catalog.CatalogEntry
 import io.github.icenux.ekval.data.model.BuiltInPreset
 import io.github.icenux.ekval.data.model.Correction
 import io.github.icenux.ekval.data.model.OutputType
@@ -22,7 +20,6 @@ import io.github.icenux.ekval.data.model.Resolution
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.service.EqService
 import io.github.icenux.ekval.ui.eq.CorrectionCandidate
-import io.github.icenux.ekval.ui.eq.CorrectionFormat
 import io.github.icenux.ekval.ui.eq.readCorrectionFile
 import io.github.icenux.ekval.ui.presets.PresetImport
 import io.github.icenux.ekval.ui.presets.readPresetFile
@@ -103,24 +100,6 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
         val chosen = candidate.value ?: return
         editProfile { it.copy(correction = Correction(name = chosen.name, source = chosen.source)) }
         candidate.value = null
-    }
-
-    /** The headphone catalog, read from the app's assets the first time it is needed. */
-    val catalog = MutableStateFlow<Catalog?>(null)
-
-    fun loadCatalog() {
-        if (catalog.value != null) return
-        viewModelScope.launch {
-            catalog.value = withContext(Dispatchers.IO) { app.assets.open(Catalog.ASSET).use { Catalog.read(it) } }
-        }
-    }
-
-    /** Shows a catalog entry in the correction preview, with both of its formats. */
-    fun previewCatalogEntry(entry: CatalogEntry) {
-        candidate.value = CorrectionCandidate(
-            name = entry.name,
-            sources = mapOf(CorrectionFormat.PARAMETRIC to entry.parametric, CorrectionFormat.GRAPHIC to entry.graphic)
-        )
     }
 
     /** Saves the current output's profile as a new preset and returns it. */

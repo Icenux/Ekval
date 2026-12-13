@@ -39,7 +39,6 @@ import androidx.navigation.navDeepLink
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.attenuator.AttenuatorScreen
-import io.github.icenux.ekval.ui.catalog.CatalogScreen
 import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.effects.EffectsScreen
 import io.github.icenux.ekval.ui.effects.PanoramaScreen
@@ -117,18 +116,10 @@ private fun NavGraphBuilder.eqTab(navController: NavHostController, viewModel: M
                 viewModel,
                 onOpenAttenuator = { navController.navigate(Routes.ATTENUATOR) },
                 onOpenPreview = { navController.navigate(Routes.CORRECTION_PREVIEW) },
-                onOpenPresets = { navController.navigate(Routes.PRESETS) },
-                onOpenCatalog = { navController.navigate(Routes.CATALOG) }
+                onOpenPresets = { navController.navigate(Routes.PRESETS) }
             )
         }
         page(Routes.ATTENUATOR) { AttenuatorScreen(viewModel, onBack = { navController.popBackStack() }) }
-        page(Routes.CATALOG) {
-            CatalogScreen(
-                viewModel,
-                onBack = { navController.popBackStack() },
-                onOpenPreview = { navController.navigate(Routes.CORRECTION_PREVIEW) }
-            )
-        }
         page(Routes.PRESETS) { PresetsScreen(viewModel, onBack = { navController.popBackStack() }) }
         composable(Routes.CORRECTION_PREVIEW) {
             CorrectionPreviewScreen(viewModel, onDone = { navController.popBackStack(Routes.EQ, inclusive = false) })

@@ -204,21 +204,4 @@
     <string name="preset_load_replaces">The preset has a different headphone correction: %1$s will be replaced by %2$s.</string>
     <string name="preset_load_removes">The preset has no headphone correction: %1$s will be turned off.</string>
     <string name="preset_load_adds">The preset adds the headphone correction %1$s.</string>
-    <string name="catalog_open">Choose headphones</string>
-    <string name="catalog_title">Headphone catalog</string>
-    <string name="catalog_search">Search by name or brand</string>
-    <string name="catalog_clear">Clear search</string>
-    <string name="catalog_all">All</string>
-    <string name="catalog_over_ear">Over-ear</string>
-    <string name="catalog_in_ear">In-ear</string>
-    <string name="catalog_earbud">Earbuds</string>
-    <string name="catalog_measured_by">Measured by %1$s</string>
-    <string name="catalog_request_title">Are your headphones missing?</string>
-    <string name="catalog_request_text">Ask for them to be added. Profiles come from AutoEq; new ones appear once someone has measured the headphones.</string>
-    <string name="catalog_request_action">Request headphones</string>
-    <string name="catalog_source">Corrections from AutoEq (MIT), version %1$s. Works without internet.</string>
-    <plurals name="catalog_count">
-        <item quantity="one">%1$d headphone</item>
-        <item quantity="other">%1$d headphones</item>
-    </plurals>
 </resources>

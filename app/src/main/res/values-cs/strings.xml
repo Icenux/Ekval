@@ -207,23 +207,4 @@
     <string name="preset_load_replaces">Preset má jinou korekci sluchátek: %1$s se nahradí korekcí %2$s.</string>
     <string name="preset_load_removes">Preset nemá korekci sluchátek: korekce %1$s se vypne.</string>
     <string name="preset_load_adds">Preset přidá korekci sluchátek %1$s.</string>
-    <string name="catalog_open">Vybrat sluchátka</string>
-    <string name="catalog_title">Katalog sluchátek</string>
-    <string name="catalog_search">Hledat podle názvu nebo značky</string>
-    <string name="catalog_clear">Vymazat hledání</string>
-    <string name="catalog_all">Vše</string>
-    <string name="catalog_over_ear">Přes uši</string>
-    <string name="catalog_in_ear">Do uší</string>
-    <string name="catalog_earbud">Pecky</string>
-    <string name="catalog_measured_by">Měřil %1$s</string>
-    <string name="catalog_request_title">Chybí tvoje sluchátka?</string>
-    <string name="catalog_request_text">Požádej o doplnění. Profily pocházejí z AutoEq; nové přibudou, až sluchátka někdo změří.</string>
-    <string name="catalog_request_action">Požádat o doplnění</string>
-    <string name="catalog_source">Korekce z AutoEq (MIT), verze %1$s. Funguje bez internetu.</string>
-    <plurals name="catalog_count">
-        <item quantity="one">%1$d sluchátka</item>
-        <item quantity="few">%1$d sluchátka</item>
-        <item quantity="many">%1$d sluchátek</item>
-        <item quantity="other">%1$d sluchátek</item>
-    </plurals>
 </resources>

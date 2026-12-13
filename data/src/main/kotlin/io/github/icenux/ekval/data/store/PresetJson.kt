@@ -4,9 +4,6 @@ import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Settings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonPrimitive
 
 /** One exported preset: the same model and schema version as the settings file. */
 @Serializable
@@ -31,36 +28,12 @@ object PresetJson {
      * @throws SerializationException when the text is not an Ekval preset
      */
     fun decode(text: String): Preset {
-        val tree = parseObject(text)
-        checkVersion(tree)
+        val tree = parseTagged(text, PresetFile.KIND)
         return try {
             SettingsJson.format.decodeFromJsonElement(PresetFile.serializer(), tree).preset
         } catch (e: IllegalArgumentException) {
             throw SerializationException("preset does not match the schema", e)
         }
-    }
-
-    private fun parseObject(text: String): JsonObject {
-        val tree = try {
-            SettingsJson.format.parseToJsonElement(text) as? JsonObject
-        } catch (e: IllegalArgumentException) {
-            throw SerializationException("not valid JSON", e)
-        }
-        if (tree?.get("kind")?.jsonPrimitive?.content !=
-            PresetFile.KIND
-        ) {
-            throw SerializationException("not an Ekval preset")
-        }
-        return tree
-    }
-
-    private fun checkVersion(tree: JsonObject) {
-        val version = try {
-            tree["schemaVersion"]?.jsonPrimitive?.int ?: Settings.CURRENT_SCHEMA
-        } catch (e: IllegalArgumentException) {
-            throw SerializationException("schemaVersion must be a number", e)
-        }
-        if (version > Settings.CURRENT_SCHEMA) throw NewerSchemaException(version)
     }
 
     /** A file name for [name] that every system accepts. */

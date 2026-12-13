@@ -89,6 +89,11 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicences: () -> Unit) {
             title = stringResource(R.string.privacy_backup_title),
             text = stringResource(R.string.privacy_backup_text)
         )
+        InfoCard(
+            title = stringResource(R.string.privacy_sync_title),
+            text = stringResource(R.string.privacy_sync_text),
+            icon = R.drawable.ic_cloud
+        )
     }
 }
 

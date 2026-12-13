@@ -17,7 +17,13 @@ import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Resolution
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.store.BackupFile
 import io.github.icenux.ekval.service.EqService
+import io.github.icenux.ekval.sync.SyncAccount
+import io.github.icenux.ekval.sync.SyncError
+import io.github.icenux.ekval.ui.backup.BackupRead
+import io.github.icenux.ekval.ui.backup.readBackupFile
+import io.github.icenux.ekval.ui.backup.writeBackupFile
 import io.github.icenux.ekval.ui.presets.PresetImport
 import io.github.icenux.ekval.ui.presets.readPresetFile
 import java.util.UUID
@@ -126,6 +132,39 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
             onResult(result)
         }
     }
+
+    val syncState = app.sync.state
+
+    /** Checks [account] against its server; [onResult] gets null when it works. */
+    fun testSync(account: SyncAccount, onResult: (SyncError?) -> Unit) {
+        viewModelScope.launch { onResult(app.sync.test(account)) }
+    }
+
+    fun saveSync(account: SyncAccount) {
+        viewModelScope.launch { app.sync.save(account) }
+    }
+
+    fun removeSync() {
+        viewModelScope.launch { app.sync.remove() }
+    }
+
+    fun syncNow() {
+        viewModelScope.launch { app.sync.runNow() }
+    }
+
+    /** Writes the backup of all profiles and presets to [uri]. */
+    fun exportBackup(uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val current = app.settings.settings.first()
+            onDone(withContext(Dispatchers.IO) { writeBackupFile(app.contentResolver, uri, current) })
+        }
+    }
+
+    fun readBackup(uri: Uri, onResult: (BackupRead) -> Unit) {
+        viewModelScope.launch { onResult(withContext(Dispatchers.IO) { readBackupFile(app.contentResolver, uri) }) }
+    }
+
+    fun restoreBackup(backup: BackupFile) = updateSettings { backup.restoreInto(it) }
 
     /** The engine shape the current settings use; the preview realises corrections with it. */
     fun currentSpec(): EngineSpec = spec(settings.value?.resolution ?: Resolution.BALANCED)

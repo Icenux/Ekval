@@ -1,0 +1,101 @@
+package io.github.icenux.ekval.data.sync
+
+import io.github.icenux.ekval.data.model.OutputType
+import io.github.icenux.ekval.data.model.Preset
+import io.github.icenux.ekval.data.model.Profile
+import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.store.SettingsJson
+import io.github.icenux.ekval.data.store.parseTagged
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+
+/**
+ * What a sync server holds: the profiles and presets with the time each last changed, and the
+ * times of deletions. Like the backup file, it holds nothing about devices.
+ */
+@Serializable
+data class SyncFile(
+    val schemaVersion: Int = Settings.CURRENT_SCHEMA,
+    val kind: String = KIND,
+    val profiles: Map<OutputType, Profile> = emptyMap(),
+    val presets: List<Preset> = emptyList(),
+    val changes: Map<String, Long> = emptyMap(),
+    val removed: Map<String, Long> = emptyMap()
+) {
+    companion object {
+        const val KIND = "ekval-sync"
+
+        fun of(settings: Settings) = SyncFile(
+            profiles = settings.profiles,
+            presets = settings.presets,
+            changes = settings.changes,
+            removed = settings.removed
+        )
+
+        fun encode(file: SyncFile): String = SettingsJson.format.encodeToString(serializer(), file)
+
+        /**
+         * @throws io.github.icenux.ekval.data.store.NewerSchemaException when a newer app wrote it
+         * @throws SerializationException when the text is not an Ekval sync file
+         */
+        fun decode(text: String): SyncFile {
+            val tree = parseTagged(text, KIND)
+            return try {
+                SettingsJson.format.decodeFromJsonElement(serializer(), tree)
+            } catch (e: IllegalArgumentException) {
+                throw SerializationException("sync file does not match the schema", e)
+            }
+        }
+    }
+}
+
+/**
+ * Merges [remote] into these settings item by item: for every profile and preset, the side that
+ * changed or deleted it last wins. On a tie the local side stays. Everything that is not a profile
+ * or a preset stays as it is here.
+ */
+fun Settings.mergedWith(remote: SyncFile): Settings {
+    val local = SyncFile.of(this)
+    val keys = local.changes.keys + local.removed.keys + remote.changes.keys + remote.removed.keys +
+        items().keys + remote.items().keys
+    val profiles = profiles.toMutableMap()
+    val presets = presets.toMutableList()
+    val changes = changes.toMutableMap()
+    val removed = removed.toMutableMap()
+    for (key in keys) {
+        if (local.lastEvent(key) >= remote.lastEvent(key)) continue
+        val deletedAt = remote.removed[key]
+        val item = remote.items()[key]
+        if (deletedAt != null && item == null) {
+            removeItem(key, profiles, presets)
+            removed[key] = deletedAt
+            changes.remove(key)
+        } else if (item != null) {
+            putItem(key, item, profiles, presets)
+            changes[key] = remote.changes[key] ?: 0L
+            removed.remove(key)
+        }
+    }
+    return copy(profiles = profiles, presets = presets, changes = changes, removed = removed)
+}
+
+/** When [key] last changed or was deleted here; an item that was never stamped counts as oldest. */
+private fun SyncFile.lastEvent(key: String): Long = maxOf(changes[key] ?: -1L, removed[key] ?: -1L)
+
+private fun SyncFile.items(): Map<String, Any> =
+    profiles.entries.associate { (output, profile) -> SyncKey.profile(output) to profile } +
+        presets.associateBy { SyncKey.preset(it.id) }
+
+private fun removeItem(key: String, profiles: MutableMap<OutputType, Profile>, presets: MutableList<Preset>) {
+    SyncKey.outputOf(key)?.let { profiles.remove(it) }
+    SyncKey.presetIdOf(key)?.let { id -> presets.removeAll { it.id == id } }
+}
+
+private fun putItem(key: String, item: Any, profiles: MutableMap<OutputType, Profile>, presets: MutableList<Preset>) {
+    val output = SyncKey.outputOf(key)
+    if (output != null && item is Profile) profiles[output] = item
+    if (item is Preset) {
+        val index = presets.indexOfFirst { it.id == item.id }
+        if (index >= 0) presets[index] = item else presets += item
+    }
+}

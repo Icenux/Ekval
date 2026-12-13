@@ -110,8 +110,11 @@ class SettingsStoreTest {
         val store = SettingsStore.create(file, backgroundScope)
         assertEquals(Settings(), store.settings.first())
         store.update { full }
-        assertEquals(full, store.settings.first())
-        assertEquals(full, SettingsJson.decode(file.readText()))
+        // Every update also stamps the profiles and presets it changed, for the sync.
+        fun unstamped(settings: Settings) = settings.copy(changes = emptyMap(), removed = emptyMap())
+        assertEquals(full, unstamped(store.settings.first()))
+        assertEquals(full, unstamped(SettingsJson.decode(file.readText())))
+        assertTrue(store.settings.first().changes.isNotEmpty())
     }
 
     @Test

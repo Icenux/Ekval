@@ -9,6 +9,8 @@ This product bundles third-party material:
   licensed under the SIL Open Font License, Version 1.1.
 - Material Symbols Rounded icons (the other app/src/main/res/drawable/ic_*.xml), Copyright Google LLC,
   licensed under the Apache License, Version 2.0.
+- ic_sync and ic_close are Material Icons, Copyright Google LLC, licensed under the Apache License,
+  Version 2.0.
 - The icons ic_add, ic_bass, ic_clarity, ic_compress, ic_dynamic, ic_ear, ic_help, ic_language,
   ic_loudness, ic_reverb, ic_search, ic_virtualizer and ic_volume_up are drawn for Ekval and
   licensed with it under the Apache License, Version 2.0.

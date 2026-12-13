@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What Android may copy to a cloud backup or to another device. -->
+<!-- What Android may copy to a cloud backup or to another device. Only files: the shared
+     preferences, which hold the sync account, are never included. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="." />

@@ -98,7 +98,13 @@ data class Settings(
     val attachMode: AttachMode = AttachMode.SESSIONS,
     val resolution: Resolution = Resolution.BALANCED,
     /** The app has explained and asked for the notification permission once; it does not nag again. */
-    val notificationsAsked: Boolean = false
+    val notificationsAsked: Boolean = false,
+    /** Android may copy these settings to the user's cloud backup. */
+    val autoBackup: Boolean = true,
+    /** When each profile and preset last changed, by sync key; see [io.github.icenux.ekval.data.sync.SyncKey]. */
+    val changes: Map<String, Long> = emptyMap(),
+    /** When a profile or preset was deleted, so that a sync does not bring it back. */
+    val removed: Map<String, Long> = emptyMap()
 ) {
     /** The profile of [output]; an output that was never set up plays without effect. */
     fun profileFor(output: OutputType): Profile = profiles[output] ?: Profile()

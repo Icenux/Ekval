@@ -12,6 +12,7 @@ enum class HelpArticle(val id: String, @StringRes val title: Int, @StringRes val
     EFFECTS("effects", R.string.help_effects_title, R.string.help_effects_body, R.drawable.ic_graphic_eq),
     OUTPUTS("outputs", R.string.help_outputs_title, R.string.help_outputs_body, R.drawable.ic_headphones),
     PRESETS("presets", R.string.help_presets_title, R.string.help_presets_body, R.drawable.ic_bookmark),
+    BACKUP("backup", R.string.help_backup_title, R.string.help_backup_body, R.drawable.ic_cloud),
     TROUBLE("trouble", R.string.help_trouble_title, R.string.help_trouble_body, R.drawable.ic_error);
 
     companion object {

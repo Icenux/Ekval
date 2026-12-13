@@ -187,6 +187,12 @@ fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
                 icon = R.drawable.ic_info,
                 onClick = { onOpen(Routes.ABOUT) }
             )
+            LinkRow(
+                title = stringResource(R.string.backup_title),
+                subtitle = stringResource(R.string.backup_subtitle),
+                icon = R.drawable.ic_cloud,
+                onClick = { onOpen(Routes.BACKUP) }
+            )
         }
     }
 }

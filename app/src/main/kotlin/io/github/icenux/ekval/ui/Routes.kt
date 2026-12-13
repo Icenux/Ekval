@@ -30,6 +30,7 @@ object Routes {
     const val ABOUT = "settings/about"
     const val LICENCES = "settings/licences"
     const val HELP = "settings/help"
+    const val BACKUP = "settings/backup"
     const val HELP_ARTICLE = "settings/help/{id}"
 
     fun helpArticle(id: String) = "settings/help/$id"

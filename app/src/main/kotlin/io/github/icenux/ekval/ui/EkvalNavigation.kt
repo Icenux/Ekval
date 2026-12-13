@@ -40,6 +40,7 @@ import androidx.navigation.navDeepLink
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.attenuator.AttenuatorScreen
+import io.github.icenux.ekval.ui.backup.BackupScreen
 import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.effects.BassBoostScreen
 import io.github.icenux.ekval.ui.effects.BassTunerScreen
@@ -154,6 +155,7 @@ private fun Shell(
                     AboutScreen(settingsBack, onOpenLicences = { navController.navigate(Routes.LICENCES) })
                 }
                 page(Routes.LICENCES) { LicencesScreen(settingsBack) }
+                page(Routes.BACKUP) { BackupScreen(viewModel, onBack = settingsBack) }
                 page(Routes.HELP) {
                     HelpScreen(settingsBack, onOpenArticle = { navController.navigate(Routes.helpArticle(it.id)) })
                 }

@@ -12,6 +12,7 @@ import io.github.icenux.ekval.audio.session.SessionRegistry
 import io.github.icenux.ekval.data.store.SettingsStore
 import io.github.icenux.ekval.engine.EngineController
 import io.github.icenux.ekval.log.EventLog
+import io.github.icenux.ekval.sync.SyncController
 import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +68,9 @@ class EkvalApp : Application() {
     /** What the service and the effect did; see [EventLog]. */
     val log: EventLog by lazy { EventLog(File(filesDir, "events.log")) }
 
+    /** The WebDAV sync of profiles and presets. */
+    val sync: SyncController by lazy { SyncController(this, settings, log) }
+
     /** The device has the platform effect the app needs. */
     val engineSupported: Boolean by lazy { DynamicsProcessingEffect.supported() }
 
@@ -74,6 +78,7 @@ class EkvalApp : Application() {
         super.onCreate()
         engine.start(scope)
         recordEvents()
+        sync.start(scope)
     }
 
     /** Writes the changes of service, output, sessions and effect to the log. */

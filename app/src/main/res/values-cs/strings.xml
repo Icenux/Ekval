@@ -165,4 +165,6 @@
     <string name="eq_channel_right_short">P</string>
     <string name="eq_exact_range">Od −12 do +12 dB</string>
     <string name="eq_exact_set">Nastavit</string>
+    <string name="eq_mono">Mono</string>
+    <string name="eq_stereo">Stereo</string>
 </resources>

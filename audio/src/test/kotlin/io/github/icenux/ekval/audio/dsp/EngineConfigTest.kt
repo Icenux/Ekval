@@ -43,12 +43,12 @@ class EngineConfigTest {
     }
 
     @Test
-    fun manualAttenuationReplacesTheAutomaticOneAndIsNeverPositive() {
+    fun manualPreampReplacesTheAutomaticOne() {
         val boosted = PostEq(left = listOf(EqNode(1000.0, 6.0)))
         val manual = composeEngineConfig(Profile(postEq = boosted, attenuator = Attenuator(false, -4.2)), spec)
         assertEquals(-4.2, manual.attenuationDb, 1e-9)
-        val positive = composeEngineConfig(Profile(postEq = boosted, attenuator = Attenuator(false, 3.0)), spec)
-        assertEquals(0.0, positive.attenuationDb, 0.0)
+        val raised = composeEngineConfig(Profile(postEq = boosted, attenuator = Attenuator(false, 3.0)), spec)
+        assertEquals(3.0, raised.attenuationDb, 0.0)
     }
 
     @Test
@@ -89,6 +89,15 @@ class EngineConfigTest {
         val config = composeEngineConfig(profile, spec)
         assertEquals(config.attenuationDb - 6.02, config.inputGainDb[0].toDouble(), 0.01)
         assertEquals(config.attenuationDb, config.inputGainDb[1].toDouble(), 1e-4)
+    }
+
+    @Test
+    fun manualPreampRaisesAndLowersWithinTwelveDecibels() {
+        fun preamp(db: Double) = composeEngineConfig(Profile(attenuator = Attenuator(false, db)), spec).attenuationDb
+        assertEquals(4.5, preamp(4.5), 0.0)
+        assertEquals(-6.0, preamp(-6.0), 0.0)
+        assertEquals(12.0, preamp(20.0), 0.0)
+        assertEquals(-12.0, preamp(-30.0), 0.0)
     }
 
     @Test

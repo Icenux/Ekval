@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -165,8 +168,9 @@ private fun BandTexts(count: Int, columnWidth: Dp, selected: Int, onClick: ((Int
                 maxLines = 1,
                 modifier = Modifier
                     .width(columnWidth)
+                    .height(TEXT_ROW)
                     .then(if (onClick != null) Modifier.clickable(role = Role.Button) { onClick(index) } else Modifier)
-                    .padding(vertical = 6.dp)
+                    .wrapContentHeight()
             )
         }
     }
@@ -261,60 +265,80 @@ internal fun smoothCurve(points: List<Offset>, zeroY: Float, width: Float): Path
     }
 }
 
-/** A slider for a single value on its own scale, drawn like a band of the surface. */
+/**
+ * The preamp: a slider on the same ±12 dB scale as the bands, with 0 dB in the middle. The fill
+ * runs from 0 dB to the thumb, so raising and lowering read the same way.
+ */
 @Composable
-fun SingleSlider(
+fun PreampSlider(
     value: Double,
-    range: ClosedFloatingPointRange<Double>,
+    label: String,
+    valueText: String,
     onValue: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val change by rememberUpdatedState(onValue)
-    fun valueAt(y: Float, height: Float): Double {
-        val pad = height * PAD_FRACTION
-        val fraction = ((y - pad) / (height - 2 * pad)).coerceIn(0f, 1f)
-        return range.endInclusive - fraction * (range.endInclusive - range.start)
-    }
+    val max = EqLimits.MAX_GAIN_DB.toFloat()
     Canvas(
-        modifier = modifier.pointerInput(range) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                down.consume()
-                change(valueAt(down.position.y, size.height.toFloat()))
-                drag(down.id) { moved ->
-                    moved.consume()
-                    change(valueAt(moved.position.y, size.height.toFloat()))
+        modifier = modifier
+            .semantics {
+                contentDescription = label
+                stateDescription = valueText
+                progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), -max..max)
+                setProgress { target ->
+                    change(EqLimits.roundGain(target.toDouble()))
+                    true
                 }
             }
-        }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    change(gainAtY(down.position.y, size.height.toFloat()))
+                    drag(down.id) { moved ->
+                        moved.consume()
+                        change(gainAtY(moved.position.y, size.height.toFloat()))
+                    }
+                }
+            }
     ) {
-        val pad = size.height * PAD_FRACTION
-        fun y(v: Double) =
-            pad + ((range.endInclusive - v) / (range.endInclusive - range.start)).toFloat() * (size.height - 2 * pad)
         val x = size.width / 2
         val track = 4.dp.toPx()
+        fun y(db: Double) = yOfGain(db, size.height)
         drawLine(
             scheme.outlineVariant,
-            Offset(x, y(range.endInclusive)),
-            Offset(x, y(range.start)),
+            Offset(x, y(EqLimits.MAX_GAIN_DB)),
+            Offset(x, y(-EqLimits.MAX_GAIN_DB)),
             track,
             StrokeCap.Round
         )
-        drawLine(scheme.primary, Offset(x, y(range.endInclusive)), Offset(x, y(value)), track, StrokeCap.Round)
+        drawLine(
+            scheme.outline,
+            Offset(x - ZERO_TICK.toPx(), y(0.0)),
+            Offset(x + ZERO_TICK.toPx(), y(0.0)),
+            1.dp.toPx()
+        )
+        drawLine(scheme.primary, Offset(x, y(0.0)), Offset(x, y(value)), track, StrokeCap.Round)
         drawCircle(scheme.surfaceContainer, radius = 10.dp.toPx(), center = Offset(x, y(value)))
         drawCircle(scheme.primary, radius = 8.dp.toPx(), center = Offset(x, y(value)))
     }
 }
 
-/** The dB scale beside the surface, level with its grid lines. */
+/** The dB scale beside the surface, level with its grid lines; [title] names the channel above it. */
 @Composable
-fun GainScale(modifier: Modifier = Modifier) {
+fun GainScale(title: String?, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val locale = LocalConfiguration.current.locales[0]
     Column(modifier = modifier) {
-        Text(" ", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 6.dp))
+        Text(
+            title.orEmpty(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            modifier = Modifier.height(TEXT_ROW).wrapContentHeight()
+        )
         Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
             for (db in GRID_DB) {
                 val layout = measurer.measure(formatDb(db, locale), style)
@@ -322,10 +346,13 @@ fun GainScale(modifier: Modifier = Modifier) {
                 drawText(layout, topLeft = Offset(size.width - layout.size.width, y))
             }
         }
-        Text(" ", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 6.dp))
+        Spacer(Modifier.height(TEXT_ROW))
     }
 }
 
+/** Height of the value row above the sliders and of the label row below them. */
+val TEXT_ROW = 32.dp
+private val ZERO_TICK = 8.dp
 private const val KILO = 1000.0
 private val CURVE_WIDTH = 2.5.dp
 private const val HALF = 0.5f

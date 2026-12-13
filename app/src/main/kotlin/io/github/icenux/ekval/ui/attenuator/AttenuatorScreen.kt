@@ -71,15 +71,15 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
-                val shownDb = if (attenuator.automatic) config.attenuationDb else attenuator.manualDb
-                LabeledSlider(
-                    label = stringResource(R.string.attenuator_manual),
-                    valueText = formatDb(shownDb, locale),
-                    value = shownDb.toFloat(),
-                    onValueChange = { setAttenuator(attenuator.copy(manualDb = AttenuatorLimits.roundDb(it))) },
-                    valueRange = AttenuatorLimits.MIN_MANUAL_DB..0f,
-                    enabled = !attenuator.automatic
-                )
+                if (!attenuator.automatic) {
+                    LabeledSlider(
+                        label = stringResource(R.string.attenuator_manual),
+                        valueText = formatDb(attenuator.manualDb, locale),
+                        value = attenuator.manualDb.toFloat(),
+                        onValueChange = { setAttenuator(attenuator.copy(manualDb = AttenuatorLimits.roundDb(it))) },
+                        valueRange = -AttenuatorLimits.MAX_PREAMP_DB..AttenuatorLimits.MAX_PREAMP_DB
+                    )
+                }
             }
             SectionCard {
                 SwitchRow(
@@ -88,30 +88,29 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     checked = limiter.enabled,
                     onCheckedChange = { setLimiter(limiter.copy(enabled = it)) }
                 )
-                LabeledSlider(
-                    label = stringResource(R.string.limiter_threshold),
-                    valueText = formatDb(limiter.thresholdDb, locale),
-                    value = limiter.thresholdDb.toFloat(),
-                    onValueChange = { setLimiter(limiter.copy(thresholdDb = AttenuatorLimits.roundDb(it))) },
-                    valueRange = AttenuatorLimits.MIN_THRESHOLD_DB..0f,
-                    enabled = limiter.enabled
-                )
-                LabeledSlider(
-                    label = stringResource(R.string.limiter_attack),
-                    valueText = formatMs(limiter.attackMs, locale),
-                    value = limiter.attackMs.toFloat(),
-                    onValueChange = { setLimiter(limiter.copy(attackMs = AttenuatorLimits.roundMs(it))) },
-                    valueRange = AttenuatorLimits.MIN_ATTACK_MS..AttenuatorLimits.MAX_ATTACK_MS,
-                    enabled = limiter.enabled
-                )
-                LabeledSlider(
-                    label = stringResource(R.string.limiter_release),
-                    valueText = formatMs(limiter.releaseMs, locale),
-                    value = limiter.releaseMs.toFloat(),
-                    onValueChange = { setLimiter(limiter.copy(releaseMs = AttenuatorLimits.roundMs(it))) },
-                    valueRange = AttenuatorLimits.MIN_RELEASE_MS..AttenuatorLimits.MAX_RELEASE_MS,
-                    enabled = limiter.enabled
-                )
+                if (limiter.enabled) {
+                    LabeledSlider(
+                        label = stringResource(R.string.limiter_threshold),
+                        valueText = formatDb(limiter.thresholdDb, locale),
+                        value = limiter.thresholdDb.toFloat(),
+                        onValueChange = { setLimiter(limiter.copy(thresholdDb = AttenuatorLimits.roundDb(it))) },
+                        valueRange = AttenuatorLimits.MIN_THRESHOLD_DB..0f
+                    )
+                    LabeledSlider(
+                        label = stringResource(R.string.limiter_attack),
+                        valueText = formatMs(limiter.attackMs, locale),
+                        value = limiter.attackMs.toFloat(),
+                        onValueChange = { setLimiter(limiter.copy(attackMs = AttenuatorLimits.roundMs(it))) },
+                        valueRange = AttenuatorLimits.MIN_ATTACK_MS..AttenuatorLimits.MAX_ATTACK_MS
+                    )
+                    LabeledSlider(
+                        label = stringResource(R.string.limiter_release),
+                        valueText = formatMs(limiter.releaseMs, locale),
+                        value = limiter.releaseMs.toFloat(),
+                        onValueChange = { setLimiter(limiter.copy(releaseMs = AttenuatorLimits.roundMs(it))) },
+                        valueRange = AttenuatorLimits.MIN_RELEASE_MS..AttenuatorLimits.MAX_RELEASE_MS
+                    )
+                }
             }
         }
     }

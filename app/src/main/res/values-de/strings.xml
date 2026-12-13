@@ -159,4 +159,6 @@
     <string name="eq_channel_right_short">R</string>
     <string name="eq_exact_range">Von −12 bis +12 dB</string>
     <string name="eq_exact_set">Festlegen</string>
+    <string name="eq_mono">Mono</string>
+    <string name="eq_stereo">Stereo</string>
 </resources>

@@ -42,13 +42,16 @@ class EngineConfig(
     /** The user's EQ and effect curves per channel and band, in dB. */
     val postEqDb: Array<FloatArray>,
     val limiter: LimiterConfig,
-    /** The reduction the attenuator applies, without balance, in dB (zero or negative). */
+    /** The preamp gain before the EQ, without balance, in dB; automatic preamp only lowers. */
     val attenuationDb: Double
 ) {
     val bandCount: Int get() = cutoffsHz.size
 }
 
 const val CHANNEL_COUNT = 2
+
+/** The manual preamp moves by up to this much either way. */
+const val MAX_PREAMP_DB = 12.0
 
 /** Below this the quieter channel is treated as silent. */
 const val MUTE_DB = -120.0
@@ -82,7 +85,7 @@ fun composeEngineConfig(profile: Profile, spec: EngineSpec, extraPostEq: Respons
     val attenuation = if (profile.attenuator.automatic) {
         -peakDb.coerceAtLeast(0.0)
     } else {
-        profile.attenuator.manualDb.coerceAtMost(0.0)
+        profile.attenuator.manualDb.coerceIn(-MAX_PREAMP_DB, MAX_PREAMP_DB)
     }
     val balance = balanceDb(profile.balance)
     return EngineConfig(

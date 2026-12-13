@@ -7,19 +7,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,7 +70,6 @@ import io.github.icenux.ekval.ui.components.InfoCard
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
-import kotlin.math.roundToLong
 
 @Composable
 fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPresets: () -> Unit) {
@@ -78,18 +80,20 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
     val config by viewModel.engineConfig.collectAsStateWithLifecycle()
     val current = settings ?: Settings()
 
-    var channel by rememberSaveable { mutableStateOf(Channel.LEFT) }
+    // The band last touched, and the band whose value is being typed; -1 when none.
+    var selectedChannel by rememberSaveable { mutableIntStateOf(0) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    var exact by rememberSaveable { mutableStateOf<Int?>(null) }
+    var exactChannel by rememberSaveable { mutableIntStateOf(-1) }
+    var exact by rememberSaveable { mutableIntStateOf(-1) }
 
     val postEq = profile.postEq
-    val activeChannel = if (postEq.linked) Channel.LEFT else channel
-    val gains = postEq.gainsFor(activeChannel)
-    val selectedIndex = selected.coerceIn(0, gains.lastIndex)
+    val channels = if (postEq.linked) listOf(Channel.LEFT) else Channel.entries
+    val selectedIndex = selected.coerceIn(0, postEq.bands.count - 1)
     val locale = LocalConfiguration.current.locales[0]
 
-    fun setGain(index: Int, gainDb: Double) {
-        viewModel.editProfile { it.copy(postEq = it.postEq.withBandGain(activeChannel, index, gainDb)) }
+    fun setGain(channel: Channel, index: Int, gainDb: Double) {
+        viewModel.editProfile { it.copy(postEq = it.postEq.withBandGain(channel, index, gainDb)) }
+        selectedChannel = channel.ordinal
         selected = index
     }
 
@@ -101,7 +105,8 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         MainSwitchHeader(viewModel, current, output, backend, onOpenPresets)
-        if (current.enabled && backend.hasFailure) {
+        if (!current.enabled) return@Column
+        if (backend.hasFailure) {
             InfoCard(
                 title = stringResource(R.string.eq_not_attached_title),
                 text = stringResource(R.string.eq_not_attached_text),
@@ -118,8 +123,7 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
                 EqHeader(
                     bands = postEq.bands,
                     linked = postEq.linked,
-                    channel = activeChannel,
-                    canFlatten = !postEq.flattened().equals(postEq),
+                    canFlatten = postEq.flattened() != postEq,
                     onBands = { set ->
                         // Keep the selection on the band nearest to the one selected before.
                         val previous = postEq.bands.frequencies[selectedIndex]
@@ -130,9 +134,8 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
                         viewModel.editProfile {
                             it.copy(postEq = if (linked) it.postEq.relinked() else it.postEq.unlinked())
                         }
-                        channel = Channel.LEFT
+                        selectedChannel = 0
                     },
-                    onChannel = { channel = it },
                     onFlatten = { viewModel.editProfile { it.copy(postEq = it.postEq.flattened()) } }
                 )
                 Row(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
@@ -140,17 +143,7 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
                         automatic = profile.attenuator.automatic,
                         valueDb = config.attenuationDb,
                         locale = locale,
-                        onValue = { db ->
-                            viewModel.editProfile {
-                                it.copy(
-                                    attenuator = Attenuator(
-                                        automatic = false,
-                                        manualDb =
-                                            (db * TENTHS).roundToLong() / TENTHS
-                                    )
-                                )
-                            }
-                        },
+                        onValue = { db -> viewModel.editProfile { it.copy(attenuator = Attenuator(false, db)) } },
                         onAutomatic = { on ->
                             viewModel.editProfile {
                                 it.copy(attenuator = Attenuator(automatic = on, manualDb = config.attenuationDb))
@@ -160,47 +153,65 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPrese
                         modifier = Modifier.width(124.dp).fillMaxHeight()
                     )
                     VerticalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    GainScale(modifier = Modifier.width(44.dp).fillMaxHeight().padding(end = 4.dp))
-                    BandSurface(
-                        bands = postEq.bands,
-                        gains = gains,
-                        selected = selectedIndex,
-                        locale = locale,
-                        onSelect = { selected = it },
-                        onGain = ::setGain,
-                        onExact = {
-                            selected = it
-                            exact = it
-                        },
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        for (channel in channels) {
+                            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                GainScale(
+                                    title = if (postEq.linked) null else stringResource(channel.shortLabel),
+                                    modifier = Modifier.width(52.dp).fillMaxHeight().padding(start = 8.dp, end = 4.dp)
+                                )
+                                BandSurface(
+                                    bands = postEq.bands,
+                                    gains = postEq.gainsFor(channel),
+                                    selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
+                                    locale = locale,
+                                    onSelect = {
+                                        selectedChannel = channel.ordinal
+                                        selected = it
+                                    },
+                                    onGain = { index, db -> setGain(channel, index, db) },
+                                    onExact = {
+                                        selectedChannel = channel.ordinal
+                                        selected = it
+                                        exactChannel = channel.ordinal
+                                        exact = it
+                                    },
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(CHIP_ROW))
+                    }
                 }
             }
         }
     }
-    exact?.let { index ->
+    if (exact >= 0 && exactChannel >= 0) {
+        val channel = Channel.entries[exactChannel]
+        val index = exact.coerceIn(0, postEq.bands.count - 1)
         ExactGainDialog(
             band = bandName(postEq.bands.frequencies[index], locale),
-            gainDb = gains[index],
+            gainDb = postEq.gainsFor(channel)[index],
             locale = locale,
             onSet = {
-                setGain(index, it)
-                exact = null
+                setGain(channel, index, it)
+                exact = -1
             },
-            onDismiss = { exact = null }
+            onDismiss = { exact = -1 }
         )
     }
 }
+
+private val Channel.shortLabel: Int
+    get() = if (this == Channel.LEFT) R.string.eq_channel_left_short else R.string.eq_channel_right_short
 
 @Composable
 private fun EqHeader(
     bands: BandSet,
     linked: Boolean,
-    channel: Channel,
     canFlatten: Boolean,
     onBands: (BandSet) -> Unit,
     onLinked: (Boolean) -> Unit,
-    onChannel: (Channel) -> Unit,
     onFlatten: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,30 +220,6 @@ private fun EqHeader(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f)
         )
-        if (!linked) {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.width(160.dp)) {
-                Channel.entries.forEachIndexed { i, entry ->
-                    SegmentedButton(
-                        selected = channel == entry,
-                        onClick = { onChannel(entry) },
-                        shape = SegmentedButtonDefaults.itemShape(i, Channel.entries.size),
-                        icon = {}
-                    ) {
-                        Text(
-                            stringResource(
-                                if (entry ==
-                                    Channel.LEFT
-                                ) {
-                                    R.string.eq_channel_left_short
-                                } else {
-                                    R.string.eq_channel_right_short
-                                }
-                            )
-                        )
-                    }
-                }
-            }
-        }
         SingleChoiceSegmentedButtonRow(modifier = Modifier.width(280.dp)) {
             BandSet.entries.forEachIndexed { index, set ->
                 SegmentedButton(
@@ -243,13 +230,13 @@ private fun EqHeader(
                 ) { Text(set.count.toString()) }
             }
         }
-        FilledTonalIconToggleButton(checked = !linked, onCheckedChange = { onLinked(!it) }) {
-            Icon(
-                painterResource(if (linked) R.drawable.ic_link else R.drawable.ic_link_off),
-                contentDescription = stringResource(
-                    if (linked) R.string.eq_split_channels else R.string.eq_link_channels
-                )
-            )
+        // The button names the mode it switches to.
+        val description = stringResource(if (linked) R.string.eq_split_channels else R.string.eq_link_channels)
+        FilledTonalButton(
+            onClick = { onLinked(!linked) },
+            modifier = Modifier.semantics { contentDescription = description }
+        ) {
+            Text(stringResource(if (linked) R.string.eq_stereo else R.string.eq_mono))
         }
         IconButton(onClick = onFlatten, enabled = canFlatten) {
             Icon(painterResource(R.drawable.ic_restart_alt), stringResource(R.string.eq_bands_flatten))
@@ -257,7 +244,7 @@ private fun EqHeader(
     }
 }
 
-/** The preamp: one slider that lowers the sound before the EQ, set automatically unless moved. */
+/** The preamp: one slider around 0 dB before the EQ, set automatically unless moved. */
 @Composable
 private fun Preamp(
     automatic: Boolean,
@@ -269,32 +256,39 @@ private fun Preamp(
     modifier: Modifier = Modifier
 ) {
     val label = stringResource(R.string.attenuator_title)
+    val valueText = formatGain(valueDb, locale)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            formatGain(valueDb, locale),
+            valueText,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(vertical = 6.dp)
+            modifier = Modifier.height(TEXT_ROW).wrapContentHeight()
         )
-        SingleSlider(
+        PreampSlider(
             value = valueDb,
-            range = PREAMP_MIN_DB..0.0,
+            label = label,
+            valueText = valueText,
             onValue = onValue,
-            modifier = Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = label }
+            modifier = Modifier.fillMaxWidth().weight(1f)
         )
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.clickable(role = Role.Button, onClick = onOpen).padding(vertical = 6.dp)
+            modifier = Modifier.height(TEXT_ROW).clickable(role = Role.Button, onClick = onOpen).wrapContentHeight()
         )
-        FilterChip(
-            selected = automatic,
-            onClick = { onAutomatic(!automatic) },
-            label = { Text(stringResource(R.string.attenuator_mode_auto), maxLines = 1) }
-        )
+        Box(modifier = Modifier.height(CHIP_ROW), contentAlignment = Alignment.Center) {
+            FilterChip(
+                selected = automatic,
+                onClick = { onAutomatic(!automatic) },
+                label = { Text(stringResource(R.string.attenuator_mode_auto), maxLines = 1) }
+            )
+        }
     }
 }
+
+/** Room under the sliders for the preamp's automatic switch. */
+private val CHIP_ROW = 40.dp
 
 /** Types a band's gain exactly; accepts a comma or a point and a typographic minus. */
 @Composable
@@ -335,9 +329,6 @@ internal fun parseGain(text: String): Double? {
     val value = text.trim().replace('\u2212', '-').replace(',', '.').toDoubleOrNull() ?: return null
     return if (value in -EqLimits.MAX_GAIN_DB..EqLimits.MAX_GAIN_DB) EqLimits.roundGain(value) else null
 }
-
-private const val TENTHS = 10.0
-private const val PREAMP_MIN_DB = -24.0
 
 @Composable
 private fun MainSwitchHeader(

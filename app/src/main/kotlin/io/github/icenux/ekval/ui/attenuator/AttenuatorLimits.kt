@@ -4,7 +4,8 @@ import kotlin.math.roundToInt
 
 /** Ranges of the attenuator and limiter controls. */
 object AttenuatorLimits {
-    const val MIN_MANUAL_DB = -24f
+    /** The preamp moves by up to this much either way, like the bands of the EQ. */
+    const val MAX_PREAMP_DB = 12f
     const val MIN_THRESHOLD_DB = -24f
     const val MIN_ATTACK_MS = 0.1f
     const val MAX_ATTACK_MS = 50f

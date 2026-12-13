@@ -40,7 +40,17 @@ class EqEditingTest {
         assertEquals(12.0, gainAtY(0f, 200f), 0.0)
         assertEquals(0.0, gainAtY(100f, 200f), 0.0)
         assertEquals(-12.0, gainAtY(200f, 200f), 0.0)
-        assertEquals(6.0, gainAtY(100f - 0.88f * 200f / 4f, 200f), 0.05)
+        assertEquals(6.0, gainAtY(yOfGain(6.0, 200f), 200f), 0.05)
+        assertEquals(100f, yOfGain(0.0, 200f), 1e-3f)
+        assertEquals(true, yOfGain(12.0, 200f) < yOfGain(-12.0, 200f))
+    }
+
+    @Test
+    fun typedGainsAcceptCommaPointAndTypographicMinus() {
+        assertEquals(-3.5, parseGain("−3,5")!!, 0.0)
+        assertEquals(2.3, parseGain(" 2.25 ")!!, 0.0)
+        assertEquals(null, parseGain("13"))
+        assertEquals(null, parseGain("abc"))
     }
 
     @Test

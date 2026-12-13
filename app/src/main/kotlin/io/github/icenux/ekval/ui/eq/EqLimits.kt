@@ -11,9 +11,6 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
-/** The two stages of the EQ: headphone correction and the user's own sound. */
-enum class Stage { PRE, POST }
-
 /** Limits of the EQ editor. */
 object EqLimits {
     const val MAX_GAIN_DB = 12.0

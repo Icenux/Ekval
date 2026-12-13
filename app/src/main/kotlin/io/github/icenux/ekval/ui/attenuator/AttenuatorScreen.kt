@@ -20,7 +20,6 @@ import io.github.icenux.ekval.audio.dsp.EngineConfig
 import io.github.icenux.ekval.data.model.Attenuator
 import io.github.icenux.ekval.data.model.Limiter
 import io.github.icenux.ekval.ui.MainViewModel
-import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.components.LabeledSlider
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SubPage
@@ -114,10 +113,6 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     enabled = limiter.enabled
                 )
             }
-            InfoCard(
-                title = stringResource(R.string.attenuator_tip_title),
-                text = stringResource(R.string.attenuator_tip_text)
-            )
         }
     }
 }

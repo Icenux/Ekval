@@ -10,20 +10,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -31,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,35 +49,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.engine.BackendState
-import io.github.icenux.ekval.data.autoeq.ImportError
+import io.github.icenux.ekval.data.model.Attenuator
+import io.github.icenux.ekval.data.model.BandSet
 import io.github.icenux.ekval.data.model.Channel
-import io.github.icenux.ekval.data.model.CorrectionSource
-import io.github.icenux.ekval.data.model.EqNode
 import io.github.icenux.ekval.data.model.OutputType
-import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.CardShape
 import io.github.icenux.ekval.ui.components.InfoCard
-import io.github.icenux.ekval.ui.components.SectionCard
-import io.github.icenux.ekval.ui.formatDb
-import io.github.icenux.ekval.ui.theme.LocalPreEqColors
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.roundToLong
 
 @Composable
-fun EqScreen(
-    viewModel: MainViewModel,
-    onOpenAttenuator: () -> Unit,
-    onOpenPreview: () -> Unit,
-    onOpenPresets: () -> Unit
-) {
+fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenPresets: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val output by viewModel.output.collectAsStateWithLifecycle()
     val backend by viewModel.backend.collectAsStateWithLifecycle()
@@ -83,14 +78,14 @@ fun EqScreen(
     val config by viewModel.engineConfig.collectAsStateWithLifecycle()
     val current = settings ?: Settings()
 
-    var stage by rememberSaveable { mutableStateOf(Stage.POST) }
     var channel by rememberSaveable { mutableStateOf(Channel.LEFT) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
+    var exact by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val postEq = profile.postEq
     val activeChannel = if (postEq.linked) Channel.LEFT else channel
-    val nodes = postEq.bandNodesFor(activeChannel)
-    val selectedIndex = selected.coerceIn(0, nodes.lastIndex)
+    val gains = postEq.gainsFor(activeChannel)
+    val selectedIndex = selected.coerceIn(0, gains.lastIndex)
     val locale = LocalConfiguration.current.locales[0]
 
     fun setGain(index: Int, gainDb: Double) {
@@ -101,7 +96,6 @@ fun EqScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -115,60 +109,235 @@ fun EqScreen(
                 error = true
             )
         }
-        GraphCard(
-            model = GraphModel(
-                config = config,
-                splitChannels = !postEq.linked,
-                showCorrection = stage == Stage.PRE,
-                nodes = if (stage == Stage.POST) nodes else emptyList(),
-                selected = selectedIndex
-            ),
-            editable = stage == Stage.POST,
-            onSelect = { selected = it },
-            onMove = { index, node ->
-                // Bands sit at fixed frequencies; dragging only changes the gain.
-                setGain(index, node.gainDb)
-                index
-            }
-        )
-        StageSelector(
-            stage = stage,
-            onStage = { stage = it },
-            linked = postEq.linked,
-            onLinkedChange = { linked ->
-                viewModel.editProfile {
-                    it.copy(postEq = if (linked) it.postEq.relinked() else it.postEq.unlinked())
-                }
-                channel = Channel.LEFT
-            }
-        )
-        when (stage) {
-            Stage.PRE -> PreEqStage(viewModel, profile, onOpenPreview)
-
-            Stage.POST -> {
-                if (!postEq.linked) ChannelSelector(channel) { channel = it }
-                GraphicEqCard(
+        Surface(
+            shape = CardShape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        ) {
+            Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
+                EqHeader(
                     bands = postEq.bands,
-                    gains = nodes.map { it.gainDb },
-                    selected = selectedIndex,
-                    channelTag = if (postEq.linked) null else activeChannel,
-                    locale = locale,
+                    linked = postEq.linked,
+                    channel = activeChannel,
+                    canFlatten = !postEq.flattened().equals(postEq),
                     onBands = { set ->
                         // Keep the selection on the band nearest to the one selected before.
                         val previous = postEq.bands.frequencies[selectedIndex]
                         selected = set.frequencies.indices.minBy { abs(ln(set.frequencies[it] / previous)) }
                         viewModel.editProfile { it.copy(postEq = it.postEq.copy(bands = set)) }
                     },
-                    onSelect = { selected = it },
-                    onGain = ::setGain,
+                    onLinked = { linked ->
+                        viewModel.editProfile {
+                            it.copy(postEq = if (linked) it.postEq.relinked() else it.postEq.unlinked())
+                        }
+                        channel = Channel.LEFT
+                    },
+                    onChannel = { channel = it },
                     onFlatten = { viewModel.editProfile { it.copy(postEq = it.postEq.flattened()) } }
                 )
+                Row(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
+                    Preamp(
+                        automatic = profile.attenuator.automatic,
+                        valueDb = config.attenuationDb,
+                        locale = locale,
+                        onValue = { db ->
+                            viewModel.editProfile {
+                                it.copy(
+                                    attenuator = Attenuator(
+                                        automatic = false,
+                                        manualDb =
+                                            (db * TENTHS).roundToLong() / TENTHS
+                                    )
+                                )
+                            }
+                        },
+                        onAutomatic = { on ->
+                            viewModel.editProfile {
+                                it.copy(attenuator = Attenuator(automatic = on, manualDb = config.attenuationDb))
+                            }
+                        },
+                        onOpen = onOpenAttenuator,
+                        modifier = Modifier.width(124.dp).fillMaxHeight()
+                    )
+                    VerticalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    GainScale(modifier = Modifier.width(44.dp).fillMaxHeight().padding(end = 4.dp))
+                    BandSurface(
+                        bands = postEq.bands,
+                        gains = gains,
+                        selected = selectedIndex,
+                        locale = locale,
+                        onSelect = { selected = it },
+                        onGain = ::setGain,
+                        onExact = {
+                            selected = it
+                            exact = it
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
             }
         }
-        AttenuatorRow(profile, config.attenuationDb, locale, onOpenAttenuator)
-        Spacer(Modifier.size(8.dp))
+    }
+    exact?.let { index ->
+        ExactGainDialog(
+            band = bandName(postEq.bands.frequencies[index], locale),
+            gainDb = gains[index],
+            locale = locale,
+            onSet = {
+                setGain(index, it)
+                exact = null
+            },
+            onDismiss = { exact = null }
+        )
     }
 }
+
+@Composable
+private fun EqHeader(
+    bands: BandSet,
+    linked: Boolean,
+    channel: Channel,
+    canFlatten: Boolean,
+    onBands: (BandSet) -> Unit,
+    onLinked: (Boolean) -> Unit,
+    onChannel: (Channel) -> Unit,
+    onFlatten: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.eq_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f)
+        )
+        if (!linked) {
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.width(160.dp)) {
+                Channel.entries.forEachIndexed { i, entry ->
+                    SegmentedButton(
+                        selected = channel == entry,
+                        onClick = { onChannel(entry) },
+                        shape = SegmentedButtonDefaults.itemShape(i, Channel.entries.size),
+                        icon = {}
+                    ) {
+                        Text(
+                            stringResource(
+                                if (entry ==
+                                    Channel.LEFT
+                                ) {
+                                    R.string.eq_channel_left_short
+                                } else {
+                                    R.string.eq_channel_right_short
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.width(280.dp)) {
+            BandSet.entries.forEachIndexed { index, set ->
+                SegmentedButton(
+                    selected = set == bands,
+                    onClick = { onBands(set) },
+                    shape = SegmentedButtonDefaults.itemShape(index, BandSet.entries.size),
+                    icon = {}
+                ) { Text(set.count.toString()) }
+            }
+        }
+        FilledTonalIconToggleButton(checked = !linked, onCheckedChange = { onLinked(!it) }) {
+            Icon(
+                painterResource(if (linked) R.drawable.ic_link else R.drawable.ic_link_off),
+                contentDescription = stringResource(
+                    if (linked) R.string.eq_split_channels else R.string.eq_link_channels
+                )
+            )
+        }
+        IconButton(onClick = onFlatten, enabled = canFlatten) {
+            Icon(painterResource(R.drawable.ic_restart_alt), stringResource(R.string.eq_bands_flatten))
+        }
+    }
+}
+
+/** The preamp: one slider that lowers the sound before the EQ, set automatically unless moved. */
+@Composable
+private fun Preamp(
+    automatic: Boolean,
+    valueDb: Double,
+    locale: Locale,
+    onValue: (Double) -> Unit,
+    onAutomatic: (Boolean) -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val label = stringResource(R.string.attenuator_title)
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            formatGain(valueDb, locale),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(vertical = 6.dp)
+        )
+        SingleSlider(
+            value = valueDb,
+            range = PREAMP_MIN_DB..0.0,
+            onValue = onValue,
+            modifier = Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = label }
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.clickable(role = Role.Button, onClick = onOpen).padding(vertical = 6.dp)
+        )
+        FilterChip(
+            selected = automatic,
+            onClick = { onAutomatic(!automatic) },
+            label = { Text(stringResource(R.string.attenuator_mode_auto), maxLines = 1) }
+        )
+    }
+}
+
+/** Types a band's gain exactly; accepts a comma or a point and a typographic minus. */
+@Composable
+private fun ExactGainDialog(
+    band: String,
+    gainDb: Double,
+    locale: Locale,
+    onSet: (Double) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var text by rememberSaveable { mutableStateOf(formatGain(gainDb, locale).removePrefix("+")) }
+    val value = parseGain(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(band) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                suffix = { Text("dB") },
+                singleLine = true,
+                isError = value == null,
+                supportingText = { Text(stringResource(R.string.eq_exact_range)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { value?.let(onSet) }, enabled = value != null) {
+                Text(stringResource(R.string.eq_exact_set))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+    )
+}
+
+/** The typed gain, or null when it is not a number within the EQ's range. */
+internal fun parseGain(text: String): Double? {
+    val value = text.trim().replace('\u2212', '-').replace(',', '.').toDoubleOrNull() ?: return null
+    return if (value in -EqLimits.MAX_GAIN_DB..EqLimits.MAX_GAIN_DB) EqLimits.roundGain(value) else null
+}
+
+private const val TENTHS = 10.0
+private const val PREAMP_MIN_DB = -24.0
 
 @Composable
 private fun MainSwitchHeader(
@@ -261,192 +430,4 @@ fun engineStatus(enabled: Boolean, backend: BackendState): String = when {
     backend.hasFailure -> stringResource(R.string.engine_failed_short)
     backend.attachedCount == 0 -> stringResource(R.string.engine_waiting)
     else -> pluralStringResource(R.plurals.engine_sessions, backend.attachedCount, backend.attachedCount)
-}
-
-@Composable
-private fun GraphCard(model: GraphModel, editable: Boolean, onSelect: (Int) -> Unit, onMove: (Int, EqNode) -> Int) {
-    val colors = MaterialTheme.colorScheme
-    val description = stringResource(R.string.eq_graph_description)
-    Surface(shape = CardShape, color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        EqGraph(
-            model = model,
-            colors = GraphColors(
-                result = colors.primary,
-                correction = LocalPreEqColors.current.color,
-                node = colors.primary,
-                selectedHalo = colors.primary.copy(alpha = 0.25f),
-                grid = colors.outlineVariant,
-                label = colors.onSurfaceVariant
-            ),
-            editable = editable,
-            onSelect = onSelect,
-            onMove = onMove,
-            modifier = Modifier
-                .padding(vertical = 8.dp)
-                .semantics { contentDescription = description }
-        )
-    }
-}
-
-@Composable
-private fun StageSelector(stage: Stage, onStage: (Stage) -> Unit, linked: Boolean, onLinkedChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-            Stage.entries.forEachIndexed { i, entry ->
-                SegmentedButton(
-                    selected = stage == entry,
-                    onClick = { onStage(entry) },
-                    shape = SegmentedButtonDefaults.itemShape(i, Stage.entries.size)
-                ) {
-                    Text(stringResource(if (entry == Stage.PRE) R.string.eq_stage_pre else R.string.eq_stage_post))
-                }
-            }
-        }
-        if (stage == Stage.POST) {
-            FilledTonalIconToggleButton(checked = !linked, onCheckedChange = { onLinkedChange(!it) }) {
-                Icon(
-                    painterResource(if (linked) R.drawable.ic_link else R.drawable.ic_link_off),
-                    contentDescription = stringResource(
-                        if (linked) R.string.eq_split_channels else R.string.eq_link_channels
-                    )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChannelSelector(channel: Channel, onChannel: (Channel) -> Unit) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        Channel.entries.forEachIndexed { i, entry ->
-            SegmentedButton(
-                selected = channel == entry,
-                onClick = { onChannel(entry) },
-                shape = SegmentedButtonDefaults.itemShape(i, Channel.entries.size)
-            ) {
-                Text(stringResource(if (entry == Channel.LEFT) R.string.eq_channel_left else R.string.eq_channel_right))
-            }
-        }
-    }
-}
-
-/** The pre-EQ stage: the headphone correction and how to import one. */
-@Composable
-private fun PreEqStage(viewModel: MainViewModel, profile: Profile, onOpenPreview: () -> Unit) {
-    val importError by viewModel.importError.collectAsStateWithLifecycle()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.importCorrection(uri, onOpenPreview)
-    }
-    importError?.let { error ->
-        InfoCard(
-            title = stringResource(R.string.import_failed),
-            text = stringResource(error.messageRes),
-            icon = R.drawable.ic_error,
-            error = true
-        )
-    }
-    PreEqContent(
-        profile,
-        onEnabled = { enabled ->
-            viewModel.editProfile { p -> p.copy(correction = p.correction?.copy(enabled = enabled)) }
-        },
-        onImport = {
-            viewModel.importError.value = null
-            picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
-        }
-    )
-}
-
-@Composable
-private fun PreEqContent(profile: Profile, onEnabled: (Boolean) -> Unit, onImport: () -> Unit) {
-    val correction = profile.correction
-    if (correction == null) {
-        InfoCard(
-            title = stringResource(R.string.eq_pre_empty_title),
-            text = stringResource(R.string.eq_pre_empty_text),
-            icon = R.drawable.ic_headphones
-        )
-        CorrectionActions(onImport)
-        return
-    }
-    SectionCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(painterResource(R.drawable.ic_headphones), contentDescription = null)
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(correction.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(
-                        when (correction.source) {
-                            is CorrectionSource.Graphic -> R.string.eq_pre_source_graphic
-                            is CorrectionSource.Parametric -> R.string.eq_pre_source_parametric
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            val label = stringResource(R.string.eq_pre_enabled)
-            Switch(
-                checked = correction.enabled,
-                onCheckedChange = onEnabled,
-                modifier = Modifier.semantics { contentDescription = label }
-            )
-        }
-    }
-    CorrectionActions(onImport)
-    InfoCard(title = stringResource(R.string.eq_pre_info_title), text = stringResource(R.string.eq_pre_info_text))
-}
-
-/** Ways to get a headphone correction into the pre-EQ. */
-@Composable
-private fun CorrectionActions(onImport: () -> Unit) {
-    OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
-        Icon(painterResource(R.drawable.ic_upload), contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.import_file))
-    }
-}
-
-val ImportError.messageRes: Int
-    get() = when (this) {
-        ImportError.EMPTY_OR_TOO_LARGE -> R.string.import_error_empty
-        ImportError.UNKNOWN_FORMAT -> R.string.import_error_format
-        ImportError.BAD_VALUE -> R.string.import_error_value
-    }
-
-@Composable
-private fun AttenuatorRow(profile: Profile, attenuationDb: Double, locale: Locale, onClick: () -> Unit) {
-    val mode = stringResource(
-        if (profile.attenuator.automatic) R.string.attenuator_mode_auto else R.string.attenuator_mode_manual
-    )
-    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(painterResource(R.drawable.ic_volume_down), contentDescription = null)
-            Spacer(Modifier.width(16.dp))
-            Text(
-                stringResource(R.string.attenuator_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                stringResource(R.string.attenuator_summary, mode, formatDb(attenuationDb, locale)),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
 }

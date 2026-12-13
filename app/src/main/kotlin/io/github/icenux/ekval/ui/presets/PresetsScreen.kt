@@ -84,7 +84,6 @@ fun PresetsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var saving by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Preset?>(null) }
     var deleting by remember { mutableStateOf<Preset?>(null) }
-    var confirmingLoad by remember { mutableStateOf<Preset?>(null) }
     var importResult by remember { mutableStateOf<PresetImport?>(null) }
     val shareTitle = stringResource(R.string.preset_share)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -145,16 +144,7 @@ fun PresetsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                             name = preset.name,
                             subtitle = presetSummary(preset),
                             active = preset.appliedTo(profile) == profile,
-                            onLoad = {
-                                if (preset.changesCorrection(
-                                        profile
-                                    )
-                                ) {
-                                    confirmingLoad = preset
-                                } else {
-                                    viewModel.loadPreset(preset)
-                                }
-                            },
+                            onLoad = { viewModel.loadPreset(preset) },
                             onRename = { renaming = preset },
                             onShare = { context.startActivity(sharePresetIntent(context, preset, shareTitle)) },
                             onDelete = { deleting = preset }
@@ -203,18 +193,6 @@ fun PresetsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             onDismiss = { deleting = null }
         )
     }
-    confirmingLoad?.let { preset ->
-        ConfirmDialog(
-            title = stringResource(R.string.preset_load_title, preset.name),
-            text = correctionChange(preset.profile, profile),
-            confirm = stringResource(R.string.preset_load),
-            onConfirm = {
-                viewModel.loadPreset(preset)
-                confirmingLoad = null
-            },
-            onDismiss = { confirmingLoad = null }
-        )
-    }
 }
 
 @Composable
@@ -250,12 +228,10 @@ private fun ImportResultCard(result: PresetImport?) {
     }
 }
 
-/** "Correction: Model · 10 bands · with effects" */
+/** "10 bands · with effects" */
 @Composable
 private fun presetSummary(preset: Preset): String {
     val parts = mutableListOf(
-        preset.profile.correction?.let { stringResource(R.string.preset_with_correction, it.name) }
-            ?: stringResource(R.string.preset_without_correction),
         pluralStringResource(
             R.plurals.preset_bands,
             preset.profile.postEq.bands.count,
@@ -264,17 +240,6 @@ private fun presetSummary(preset: Preset): String {
     )
     if (preset.includesEffects) parts += stringResource(R.string.preset_with_effects)
     return parts.joinToString(" · ")
-}
-
-@Composable
-private fun correctionChange(incoming: Profile, current: Profile): String {
-    val from = current.correction?.name
-    val to = incoming.correction?.name
-    return when {
-        from == null -> stringResource(R.string.preset_load_adds, to.orEmpty())
-        to == null -> stringResource(R.string.preset_load_removes, from)
-        else -> stringResource(R.string.preset_load_replaces, from, to)
-    }
 }
 
 @Composable

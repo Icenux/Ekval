@@ -1,57 +1,58 @@
 package io.github.icenux.ekval.ui.eq
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.BandSet
-import io.github.icenux.ekval.data.model.Channel
-import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.formatDb
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-private val sliderHeight = 200.dp
-private val minColumnWidth = 44.dp
+/** Narrower columns than this scroll sideways instead of squeezing the sliders. */
+private val minColumnWidth = 30.dp
 
 /** A band's centre as graphic equalisers print it: "31.5", "250", "1k", "1.25k", "12.5k". */
 fun bandLabel(hz: Double, locale: Locale): String {
@@ -63,178 +64,6 @@ fun bandLabel(hz: Double, locale: Locale): String {
 fun bandName(hz: Double, locale: Locale): String =
     bandLabel(hz, locale).let { if (it.endsWith("k")) it.dropLast(1) + " kHz" else "$it Hz" }
 
-/** The graphic EQ: how many bands, one vertical slider per band, and fine steps for the selected one. */
-@Composable
-fun GraphicEqCard(
-    bands: BandSet,
-    gains: List<Double>,
-    selected: Int,
-    channelTag: Channel?,
-    locale: Locale,
-    onBands: (BandSet) -> Unit,
-    onSelect: (Int) -> Unit,
-    onGain: (index: Int, gainDb: Double) -> Unit,
-    onFlatten: () -> Unit
-) {
-    SectionCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.eq_bands_title), style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.width(8.dp))
-            ChannelTag(channelTag)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onFlatten, enabled = gains.any { it != 0.0 }) {
-                Icon(painterResource(R.drawable.ic_restart_alt), stringResource(R.string.eq_bands_flatten))
-            }
-        }
-        BandCountSelector(bands, onBands)
-        SliderBank(bands, gains, selected, locale, onSelect, onGain)
-        SelectedBand(bands, gains, selected, locale, onGain)
-    }
-}
-
-@Composable
-private fun ChannelTag(channelTag: Channel?) {
-    val tag = when (channelTag) {
-        null -> stringResource(R.string.eq_stage_post)
-        Channel.LEFT -> stringResource(R.string.eq_band_tag_left)
-        Channel.RIGHT -> stringResource(R.string.eq_band_tag_right)
-    }
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Text(
-            tag,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun BandCountSelector(bands: BandSet, onBands: (BandSet) -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-        Text(
-            stringResource(R.string.eq_bands_count),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 4.dp)
-        )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            BandSet.entries.forEachIndexed { index, set ->
-                SegmentedButton(
-                    selected = set == bands,
-                    onClick = { onBands(set) },
-                    shape = SegmentedButtonDefaults.itemShape(index, BandSet.entries.size)
-                ) { Text(set.count.toString()) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SliderBank(
-    bands: BandSet,
-    gains: List<Double>,
-    selected: Int,
-    locale: Locale,
-    onSelect: (Int) -> Unit,
-    onGain: (Int, Double) -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        val fitted = maxWidth / bands.count
-        val columnWidth = if (fitted < minColumnWidth) minColumnWidth else fitted
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            bands.frequencies.forEachIndexed { index, frequency ->
-                val color = if (index == selected) colors.primary else colors.onSurfaceVariant
-                val label = bandLabel(frequency, locale)
-                Column(modifier = Modifier.width(columnWidth), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        formatDb(gains[index], locale).removeSuffix(" dB"),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        color = color
-                    )
-                    VerticalGainSlider(
-                        gainDb = gains[index],
-                        selected = index == selected,
-                        description = stringResource(R.string.eq_band_slider, bandName(frequency, locale)),
-                        valueText = formatDb(gains[index], locale),
-                        onTouch = { onSelect(index) },
-                        onChange = { onGain(index, it) }
-                    )
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        textAlign = TextAlign.Center,
-                        color = color
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** A slider from −12 to +12 dB; the bar grows from 0 dB, so boosts and cuts read at a glance. */
-@Composable
-private fun VerticalGainSlider(
-    gainDb: Double,
-    selected: Boolean,
-    description: String,
-    valueText: String,
-    onTouch: () -> Unit,
-    onChange: (Double) -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val change by rememberUpdatedState(onChange)
-    val touch by rememberUpdatedState(onTouch)
-    val max = EqLimits.MAX_GAIN_DB
-    Canvas(
-        modifier = Modifier
-            .width(minColumnWidth)
-            .height(sliderHeight)
-            .semantics {
-                contentDescription = description
-                stateDescription = valueText
-                progressBarRangeInfo = ProgressBarRangeInfo(gainDb.toFloat(), (-max).toFloat()..max.toFloat())
-                setProgress { value ->
-                    change(EqLimits.roundGain(value.toDouble()))
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
-                    touch()
-                    change(gainAtY(down.position.y, size.height.toFloat()))
-                    drag(down.id) { moved ->
-                        moved.consume()
-                        change(gainAtY(moved.position.y, size.height.toFloat()))
-                    }
-                }
-            }
-    ) {
-        val pad = size.height * PAD_FRACTION
-        val x = size.width / 2f
-        fun y(db: Double) = pad + ((max - db) / (2 * max)).toFloat() * (size.height - 2 * pad)
-        val track = 4.dp.toPx()
-        val tick = 8.dp.toPx()
-        drawLine(colors.outlineVariant, Offset(x, pad), Offset(x, size.height - pad), track, StrokeCap.Round)
-        drawLine(colors.outline, Offset(x - tick, y(0.0)), Offset(x + tick, y(0.0)), 1.dp.toPx())
-        if (gainDb != 0.0) drawLine(colors.primary, Offset(x, y(0.0)), Offset(x, y(gainDb)), track, StrokeCap.Round)
-        val thumb = Offset(x, y(gainDb))
-        if (selected) drawCircle(colors.primary.copy(alpha = HALO_ALPHA), radius = 16.dp.toPx(), center = thumb)
-        drawCircle(colors.primary, radius = (if (selected) 9 else 7).dp.toPx(), center = thumb)
-    }
-}
-
 /** The gain at height [y] of a slider [height] tall, rounded like every other gain. */
 internal fun gainAtY(y: Float, height: Float): Double {
     val pad = height * PAD_FRACTION
@@ -243,51 +72,265 @@ internal fun gainAtY(y: Float, height: Float): Double {
     return EqLimits.roundGain(max - fraction * 2 * max)
 }
 
-/** The selected band with steps of a tenth of a decibel and a reset to 0 dB. */
+/** Height of [db] in a slider [height] tall, the inverse of [gainAtY]. */
+internal fun yOfGain(db: Double, height: Float): Float {
+    val pad = height * PAD_FRACTION
+    val max = EqLimits.MAX_GAIN_DB
+    return pad + ((max - db) / (2 * max)).toFloat() * (height - 2 * pad)
+}
+
+/** Colours of the band surface. */
+class SurfaceColors(
+    val curve: Color,
+    val area: Color,
+    val track: Color,
+    val grid: Color,
+    val zero: Color,
+    val thumbRim: Color
+)
+
+/**
+ * The graphic EQ as one surface: a slider per band whose thumbs are the points of the curve.
+ * The value above a band opens exact entry; the label below names the band.
+ */
 @Composable
-private fun SelectedBand(
+fun BandSurface(
     bands: BandSet,
     gains: List<Double>,
     selected: Int,
     locale: Locale,
-    onGain: (Int, Double) -> Unit
+    onSelect: (Int) -> Unit,
+    onGain: (index: Int, gainDb: Double) -> Unit,
+    onExact: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    if (selected !in gains.indices) return
-    val gain = gains[selected]
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            stringResource(
-                R.string.eq_band_value,
-                bandName(bands.frequencies[selected], locale),
-                formatDb(gain, locale)
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(
-            onClick = { onGain(selected, EqLimits.roundGain(gain - STEP_DB)) },
-            enabled =
-                gain > -EqLimits.MAX_GAIN_DB
-        ) {
-            Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.eq_band_lower))
-        }
-        IconButton(
-            onClick = { onGain(selected, EqLimits.roundGain(gain + STEP_DB)) },
-            enabled =
-                gain < EqLimits.MAX_GAIN_DB
-        ) {
-            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.eq_band_raise))
-        }
-        IconButton(onClick = { onGain(selected, 0.0) }, enabled = gain != 0.0) {
-            Icon(painterResource(R.drawable.ic_restart_alt), stringResource(R.string.eq_band_reset))
+    BoxWithConstraints(modifier = modifier) {
+        val fitted = maxWidth / bands.count
+        val columnWidth = if (fitted < minColumnWidth) minColumnWidth else fitted
+        val width = columnWidth * bands.count
+        Column(modifier = Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
+            BandTexts(bands.count, columnWidth, selected, onExact) { formatGain(gains[it], locale) }
+            Box(modifier = Modifier.width(width).weight(1f)) {
+                BandCanvas(gains, selected, onSelect, onGain, Modifier.fillMaxSize())
+                BandSemantics(bands, gains, columnWidth, locale, onGain)
+            }
+            BandTexts(bands.count, columnWidth, selected, null) { bandLabel(bands.frequencies[it], locale) }
         }
     }
 }
 
+/** "−2,6", "+3,0", "0,0": the value above a band, without the unit the scale already gives. */
+fun formatGain(db: Double, locale: Locale): String = formatDb(db, locale).removeSuffix(" dB")
+
+/** One accessible slider per band over the drawn surface, for screen readers and switch access. */
+@Composable
+private fun BandSemantics(
+    bands: BandSet,
+    gains: List<Double>,
+    columnWidth: Dp,
+    locale: Locale,
+    onGain: (Int, Double) -> Unit
+) {
+    Row(modifier = Modifier.fillMaxHeight()) {
+        for (index in 0 until bands.count) {
+            val label = stringResource(R.string.eq_band_slider, bandName(bands.frequencies[index], locale))
+            val value = formatDb(gains[index], locale)
+            val max = EqLimits.MAX_GAIN_DB.toFloat()
+            Box(
+                modifier = Modifier.width(columnWidth).fillMaxHeight().semantics {
+                    contentDescription = label
+                    stateDescription = value
+                    progressBarRangeInfo = ProgressBarRangeInfo(gains[index].toFloat(), -max..max)
+                    setProgress { target ->
+                        onGain(index, EqLimits.roundGain(target.toDouble()))
+                        true
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BandTexts(count: Int, columnWidth: Dp, selected: Int, onClick: ((Int) -> Unit)?, text: (Int) -> String) {
+    Row {
+        for (index in 0 until count) {
+            val chosen = index == selected
+            Text(
+                text(index),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
+                color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier
+                    .width(columnWidth)
+                    .then(if (onClick != null) Modifier.clickable(role = Role.Button) { onClick(index) } else Modifier)
+                    .padding(vertical = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BandCanvas(
+    gains: List<Double>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    onGain: (Int, Double) -> Unit,
+    modifier: Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = SurfaceColors(
+        curve = scheme.primary,
+        area = scheme.primary.copy(alpha = AREA_ALPHA),
+        track = scheme.outlineVariant,
+        grid = scheme.outlineVariant.copy(alpha = GRID_ALPHA),
+        zero = scheme.outline,
+        thumbRim = scheme.surfaceContainer
+    )
+    val count = gains.size
+    val gain by rememberUpdatedState(onGain)
+    val select by rememberUpdatedState(onSelect)
+    Canvas(
+        modifier = modifier.pointerInput(count) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                // The band under the finger stays the one being dragged, wherever the finger goes.
+                val index = (down.position.x / size.width * count).toInt().coerceIn(0, count - 1)
+                select(index)
+                gain(index, gainAtY(down.position.y, size.height.toFloat()))
+                drag(down.id) { moved ->
+                    moved.consume()
+                    gain(index, gainAtY(moved.position.y, size.height.toFloat()))
+                }
+            }
+        }
+    ) {
+        drawBands(gains, selected, colors)
+    }
+}
+
+private fun DrawScope.drawBands(gains: List<Double>, selected: Int, colors: SurfaceColors) {
+    val step = size.width / gains.size
+    fun x(index: Int) = step * (index + HALF)
+    fun y(db: Double) = yOfGain(db, size.height)
+    for (db in GRID_DB) {
+        drawLine(if (db == 0.0) colors.zero else colors.grid, Offset(0f, y(db)), Offset(size.width, y(db)), 1.dp.toPx())
+    }
+    val track = 4.dp.toPx()
+    gains.indices.forEach {
+        drawLine(
+            colors.track,
+            Offset(x(it), y(EqLimits.MAX_GAIN_DB)),
+            Offset(x(it), y(-EqLimits.MAX_GAIN_DB)),
+            track,
+            StrokeCap.Round
+        )
+    }
+    val curve = smoothCurve(gains.indices.map { Offset(x(it), y(gains[it])) }, y(0.0), size.width)
+    val area = Path().apply {
+        addPath(curve)
+        lineTo(size.width, y(0.0))
+        lineTo(0f, y(0.0))
+        close()
+    }
+    drawPath(area, colors.area)
+    drawPath(curve, colors.curve, style = Stroke(width = CURVE_WIDTH.toPx(), cap = StrokeCap.Round))
+    gains.indices.forEach { index ->
+        val center = Offset(x(index), y(gains[index]))
+        if (index == selected) drawCircle(colors.curve.copy(alpha = HALO_ALPHA), radius = 18.dp.toPx(), center = center)
+        drawCircle(colors.thumbRim, radius = 10.dp.toPx(), center = center)
+        drawCircle(colors.curve, radius = 8.dp.toPx(), center = center)
+    }
+}
+
+/**
+ * A smooth line through [points], from 0 dB at the left edge to 0 dB at the right edge. Each
+ * segment leaves and reaches its points level, so the line never overshoots between bands.
+ */
+internal fun smoothCurve(points: List<Offset>, zeroY: Float, width: Float): Path = Path().apply {
+    val all = listOf(Offset(0f, zeroY)) + points + Offset(width, zeroY)
+    moveTo(all.first().x, all.first().y)
+    for (i in 1 until all.size) {
+        val from = all[i - 1]
+        val to = all[i]
+        val middle = (from.x + to.x) / 2
+        cubicTo(middle, from.y, middle, to.y, to.x, to.y)
+    }
+}
+
+/** A slider for a single value on its own scale, drawn like a band of the surface. */
+@Composable
+fun SingleSlider(
+    value: Double,
+    range: ClosedFloatingPointRange<Double>,
+    onValue: (Double) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val change by rememberUpdatedState(onValue)
+    fun valueAt(y: Float, height: Float): Double {
+        val pad = height * PAD_FRACTION
+        val fraction = ((y - pad) / (height - 2 * pad)).coerceIn(0f, 1f)
+        return range.endInclusive - fraction * (range.endInclusive - range.start)
+    }
+    Canvas(
+        modifier = modifier.pointerInput(range) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                change(valueAt(down.position.y, size.height.toFloat()))
+                drag(down.id) { moved ->
+                    moved.consume()
+                    change(valueAt(moved.position.y, size.height.toFloat()))
+                }
+            }
+        }
+    ) {
+        val pad = size.height * PAD_FRACTION
+        fun y(v: Double) =
+            pad + ((range.endInclusive - v) / (range.endInclusive - range.start)).toFloat() * (size.height - 2 * pad)
+        val x = size.width / 2
+        val track = 4.dp.toPx()
+        drawLine(
+            scheme.outlineVariant,
+            Offset(x, y(range.endInclusive)),
+            Offset(x, y(range.start)),
+            track,
+            StrokeCap.Round
+        )
+        drawLine(scheme.primary, Offset(x, y(range.endInclusive)), Offset(x, y(value)), track, StrokeCap.Round)
+        drawCircle(scheme.surfaceContainer, radius = 10.dp.toPx(), center = Offset(x, y(value)))
+        drawCircle(scheme.primary, radius = 8.dp.toPx(), center = Offset(x, y(value)))
+    }
+}
+
+/** The dB scale beside the surface, level with its grid lines. */
+@Composable
+fun GainScale(modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val locale = LocalConfiguration.current.locales[0]
+    Column(modifier = modifier) {
+        Text(" ", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 6.dp))
+        Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            for (db in GRID_DB) {
+                val layout = measurer.measure(formatDb(db, locale), style)
+                val y = yOfGain(db, size.height) - layout.size.height / 2f
+                drawText(layout, topLeft = Offset(size.width - layout.size.width, y))
+            }
+        }
+        Text(" ", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 6.dp))
+    }
+}
+
 private const val KILO = 1000.0
-private const val PAD_FRACTION = 0.06f
-private const val STEP_DB = 0.1
+private val CURVE_WIDTH = 2.5.dp
+private const val HALF = 0.5f
+private const val PAD_FRACTION = 0.04f
 private const val HALO_ALPHA = 0.25f
+private const val AREA_ALPHA = 0.14f
+private const val GRID_ALPHA = 0.6f
+private val GRID_DB = listOf(12.0, 6.0, 0.0, -6.0, -12.0)

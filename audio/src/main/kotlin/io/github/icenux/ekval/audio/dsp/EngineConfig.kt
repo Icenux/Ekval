@@ -1,8 +1,6 @@
 package io.github.icenux.ekval.audio.dsp
 
 import io.github.icenux.ekval.data.model.Channel
-import io.github.icenux.ekval.data.model.Correction
-import io.github.icenux.ekval.data.model.CorrectionSource
 import io.github.icenux.ekval.data.model.Profile
 import kotlin.math.abs
 import kotlin.math.log10
@@ -39,7 +37,7 @@ class EngineConfig(
     val cutoffsHz: FloatArray,
     /** Gain before the EQ per channel (attenuator plus balance), in dB. */
     val inputGainDb: FloatArray,
-    /** Headphone correction per channel and band, in dB. */
+    /** The first EQ stage per channel and band, in dB; flat, the app uses only the post-EQ. */
     val preEqDb: Array<FloatArray>,
     /** The user's EQ and effect curves per channel and band, in dB. */
     val postEqDb: Array<FloatArray>,
@@ -56,14 +54,6 @@ const val CHANNEL_COUNT = 2
 const val MUTE_DB = -120.0
 
 private const val AMPLITUDE_DB = 20.0
-
-fun correctionCurve(correction: Correction?): Response {
-    if (correction == null || !correction.enabled) return Response.Flat
-    return when (val source = correction.source) {
-        is CorrectionSource.Graphic -> graphicCurve(source.points)
-        is CorrectionSource.Parametric -> parametricCurve(source.filters)
-    }
-}
 
 /** Attenuation of each channel for a balance position in -1..1; only the far side is reduced. */
 fun balanceDb(balance: Double): DoubleArray {
@@ -85,11 +75,10 @@ fun balanceDb(balance: Double): DoubleArray {
 fun composeEngineConfig(profile: Profile, spec: EngineSpec, extraPostEq: Response = Response.Flat): EngineConfig {
     val layout = spec.layout
     val cutoffs = FloatArray(layout.bandCount) { layout.cutoffHz(it) }
-    val pre = layout.sample(correctionCurve(profile.correction))
     val post = Channel.entries.map { channel ->
         layout.sample(nodeCurve(profile.postEq.bandNodesFor(channel)) + extraPostEq)
     }
-    val peakDb = post.maxOf { channel -> channel.indices.maxOf { pre[it] + channel[it] } }
+    val peakDb = post.maxOf { channel -> channel.max() }
     val attenuation = if (profile.attenuator.automatic) {
         -peakDb.coerceAtLeast(0.0)
     } else {
@@ -100,7 +89,7 @@ fun composeEngineConfig(profile: Profile, spec: EngineSpec, extraPostEq: Respons
         frameDurationMs = spec.frameDurationMs,
         cutoffsHz = cutoffs,
         inputGainDb = FloatArray(CHANNEL_COUNT) { (attenuation + balance[it]).coerceAtLeast(MUTE_DB).toFloat() },
-        preEqDb = Array(CHANNEL_COUNT) { FloatArray(layout.bandCount) { band -> pre[band].toFloat() } },
+        preEqDb = Array(CHANNEL_COUNT) { FloatArray(layout.bandCount) },
         postEqDb = Array(CHANNEL_COUNT) { channel -> FloatArray(layout.bandCount) { post[channel][it].toFloat() } },
         limiter = LimiterConfig(
             enabled = profile.limiter.enabled,

@@ -9,18 +9,13 @@ import io.github.icenux.ekval.audio.dsp.EngineConfig
 import io.github.icenux.ekval.audio.dsp.EngineSpec
 import io.github.icenux.ekval.audio.dsp.composeEngineConfig
 import io.github.icenux.ekval.audio.engine.BackendState
-import io.github.icenux.ekval.data.autoeq.ImportError
-import io.github.icenux.ekval.data.autoeq.ImportException
 import io.github.icenux.ekval.data.model.BuiltInPreset
-import io.github.icenux.ekval.data.model.Correction
 import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Resolution
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.service.EqService
-import io.github.icenux.ekval.ui.eq.CorrectionCandidate
-import io.github.icenux.ekval.ui.eq.readCorrectionFile
 import io.github.icenux.ekval.ui.presets.PresetImport
 import io.github.icenux.ekval.ui.presets.readPresetFile
 import java.util.UUID
@@ -74,32 +69,6 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
                 edit.compareAndSet(pending, null)
             }
         }
-    }
-
-    /** A headphone correction shown in the preview before it is applied. */
-    val candidate = MutableStateFlow<CorrectionCandidate?>(null)
-
-    /** Why the last picked file could not be imported; cleared when the message is dismissed. */
-    val importError = MutableStateFlow<ImportError?>(null)
-
-    /** Reads a correction file. On success the preview shows it and [onReady] runs. */
-    fun importCorrection(uri: Uri, onReady: () -> Unit) {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { readCorrectionFile(app.contentResolver, uri) }
-                .onSuccess {
-                    importError.value = null
-                    candidate.value = it.copy(name = it.name.ifBlank { app.getString(R.string.import_unnamed) })
-                    onReady()
-                }
-                .onFailure { importError.value = (it as? ImportException)?.error ?: ImportError.UNKNOWN_FORMAT }
-        }
-    }
-
-    /** Puts the candidate's correction into the current output's pre-EQ. */
-    fun applyCandidate() {
-        val chosen = candidate.value ?: return
-        editProfile { it.copy(correction = Correction(name = chosen.name, source = chosen.source)) }
-        candidate.value = null
     }
 
     /** Saves the current output's profile as a new preset and returns it. */

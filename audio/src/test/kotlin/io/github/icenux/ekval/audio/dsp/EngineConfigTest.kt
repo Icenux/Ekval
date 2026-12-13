@@ -27,14 +27,10 @@ class EngineConfigTest {
     }
 
     @Test
-    fun automaticHeadroomEqualsTheHighestCombinedGain() {
-        val profile = Profile(
-            correction = Correction("x", CorrectionSource.Graphic(listOf(EqNode(20.0, 2.0), EqNode(20_000.0, 2.0)))),
-            postEq = PostEq(left = listOf(EqNode(1000.0, 4.2)))
-        )
-        val config = composeEngineConfig(profile, spec)
-        val peak = config.postEqDb[0].indices.maxOf { config.preEqDb[0][it] + config.postEqDb[0][it] }
-        assertEquals(6.2, peak.toDouble(), 0.05)
+    fun automaticHeadroomEqualsTheHighestGain() {
+        val config = composeEngineConfig(Profile(postEq = PostEq(left = listOf(EqNode(1000.0, 4.2)))), spec)
+        val peak = config.postEqDb[0].max()
+        assertEquals(4.2, peak.toDouble(), 0.05)
         assertEquals(-peak.toDouble(), config.attenuationDb, 1e-4)
         assertEquals(-peak, config.inputGainDb[0], 1e-4f)
         assertEquals(-peak, config.inputGainDb[1], 1e-4f)
@@ -96,10 +92,11 @@ class EngineConfigTest {
     }
 
     @Test
-    fun disabledCorrectionIsNotApplied() {
+    fun aStoredHeadphoneCorrectionIsIgnored() {
         val source = CorrectionSource.Graphic(listOf(EqNode(20.0, 5.0), EqNode(20_000.0, 5.0)))
-        val config = composeEngineConfig(Profile(correction = Correction("x", source, enabled = false)), spec)
-        config.preEqDb[0].forEach { assertEquals(0f, it, 0f) }
+        val config = composeEngineConfig(Profile(correction = Correction("x", source)), spec)
+        config.preEqDb.forEach { channel -> channel.forEach { assertEquals(0f, it, 0f) } }
+        assertEquals(0.0, config.attenuationDb, 0.0)
     }
 
     @Test

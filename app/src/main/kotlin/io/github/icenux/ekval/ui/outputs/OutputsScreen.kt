@@ -178,15 +178,13 @@ private fun CopyButton(sources: List<OutputType>, onCopyFrom: (OutputType) -> Un
 @Composable
 private fun profileSummary(profile: Profile?): String {
     if (profile == null) return stringResource(R.string.outputs_not_set)
-    val correction = profile.correction?.takeIf { it.enabled }?.name ?: stringResource(R.string.outputs_no_correction)
     val eq = profile.postEq
     val flat = Channel.entries.all { channel -> eq.gainsFor(channel).all { it == 0.0 } }
-    val bands = if (flat) {
+    return if (flat) {
         stringResource(R.string.outputs_flat)
     } else {
         pluralStringResource(R.plurals.outputs_bands, eq.bands.count, eq.bands.count)
     }
-    return stringResource(R.string.outputs_summary, correction, bands)
 }
 
 /** Replaces the profile of [to] with a copy of [from]; nothing happens when [from] was never set up. */

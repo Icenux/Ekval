@@ -12,6 +12,8 @@
     <!-- Only for the WebDAV sync on the user's own server; nothing else goes on the network. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 17 and newer: a WebDAV server in the home network. Asked only for such an address. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:name=".EkvalApp"

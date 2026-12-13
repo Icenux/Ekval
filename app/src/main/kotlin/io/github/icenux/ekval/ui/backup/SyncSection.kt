@@ -1,6 +1,8 @@
 package io.github.icenux.ekval.ui.backup
 
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
+import io.github.icenux.ekval.sync.LocalNetwork
 import io.github.icenux.ekval.sync.SyncAccount
 import io.github.icenux.ekval.sync.SyncError
 import io.github.icenux.ekval.ui.MainViewModel
@@ -94,6 +97,7 @@ fun SyncSection(viewModel: MainViewModel) {
                 viewModel.saveSync(it)
                 editing = false
             },
+            mustAskLocalNetwork = viewModel::mustAskLocalNetwork,
             onDismiss = { editing = false }
         )
     }
@@ -105,6 +109,7 @@ private fun SyncAccountDialog(
     initialUser: String,
     onTest: (SyncAccount, (SyncError?) -> Unit) -> Unit,
     onSave: (SyncAccount) -> Unit,
+    mustAskLocalNetwork: (String, (Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit
 ) {
     var server by rememberSaveable { mutableStateOf(initialServer.ifEmpty { "https://" }) }
@@ -115,6 +120,24 @@ private fun SyncAccountDialog(
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Result<SyncError?>?>(null) }
     val account = SyncAccount(server.trim(), folder.trim(), user.trim(), password)
+    var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val askLocalNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Refused, the sync to a home server fails with a network error, which the dialog shows.
+        afterPermission?.invoke()
+        afterPermission = null
+    }
+
+    /** Runs [action] once the app may reach the server: on Android 17 a home server needs a permission. */
+    fun withLocalNetwork(action: () -> Unit) {
+        mustAskLocalNetwork(account.server) { ask ->
+            if (ask) {
+                afterPermission = action
+                askLocalNetwork.launch(LocalNetwork.PERMISSION)
+            } else {
+                action()
+            }
+        }
+    }
     val complete = account.server.startsWith("https://", ignoreCase = true) &&
         account.server.length > HTTPS_PREFIX && account.user.isNotEmpty() && password.isNotEmpty()
 
@@ -156,15 +179,19 @@ private fun SyncAccountDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = complete, onClick = { onSave(account) }) { Text(stringResource(R.string.sync_save)) }
+            TextButton(enabled = complete, onClick = { withLocalNetwork { onSave(account) } }) {
+                Text(stringResource(R.string.sync_save))
+            }
         },
         dismissButton = {
             TextButton(enabled = complete && !testing, onClick = {
                 testing = true
                 result = null
-                onTest(account) {
-                    testing = false
-                    result = Result.success(it)
+                withLocalNetwork {
+                    onTest(account) {
+                        testing = false
+                        result = Result.success(it)
+                    }
                 }
             }) { Text(stringResource(R.string.sync_test)) }
         }

@@ -19,6 +19,7 @@ import io.github.icenux.ekval.data.model.Resolution
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.store.BackupFile
 import io.github.icenux.ekval.service.EqService
+import io.github.icenux.ekval.sync.LocalNetwork
 import io.github.icenux.ekval.sync.SyncAccount
 import io.github.icenux.ekval.sync.SyncError
 import io.github.icenux.ekval.ui.backup.BackupRead
@@ -138,6 +139,13 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
     /** Checks [account] against its server; [onResult] gets null when it works. */
     fun testSync(account: SyncAccount, onResult: (SyncError?) -> Unit) {
         viewModelScope.launch { onResult(app.sync.test(account)) }
+    }
+
+    /** Whether [server] is in the local network and Android 17 must ask before the app reaches it. */
+    fun mustAskLocalNetwork(server: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            onResult(withContext(Dispatchers.IO) { LocalNetwork.mustAsk(app, server) })
+        }
     }
 
     fun saveSync(account: SyncAccount) {

@@ -367,8 +367,11 @@ fun GainScale(title: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Height of the value row above the sliders and of the label row below them. */
-val TEXT_ROW = 32.dp
+/**
+ * Height of the value row above the sliders and of the label row below them. Values and the preamp's
+ * label can be tapped, so the rows have the minimum touch height of 48 dp.
+ */
+val TEXT_ROW = 48.dp
 private val ZERO_TICK = 8.dp
 private const val KILO = 1000.0
 private val CURVE_WIDTH = 2.5.dp

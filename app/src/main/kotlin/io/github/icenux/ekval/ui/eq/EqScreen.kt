@@ -327,8 +327,8 @@ private const val SWITCH_MS = 300
 /** The equalizer slides by this fraction of its height while it appears. */
 private const val SLIDE_PART = 12
 
-/** Room under the sliders for the preamp's automatic switch. */
-private val CHIP_ROW = 40.dp
+/** Room under the sliders for the preamp's automatic switch: its full touch height, clear of the label. */
+private val CHIP_ROW = 48.dp
 
 /** Types a band's gain exactly; accepts a comma or a point and a typographic minus. */
 @Composable

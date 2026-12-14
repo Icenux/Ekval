@@ -118,7 +118,8 @@ private fun SyncAccountDialog(
     // The password is not kept in saved state, so it never lands in a bundle on disk.
     var password by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<Result<SyncError?>?>(null) }
+    // A test's result belongs to the details it tested: editing any of them clears it.
+    var result by remember(server, folder, user, password) { mutableStateOf<Result<SyncError?>?>(null) }
     val account = SyncAccount(server.trim(), folder.trim(), user.trim(), password)
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     val askLocalNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {

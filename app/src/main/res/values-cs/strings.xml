@@ -120,22 +120,13 @@
     <string name="eq_flatten_text">Všechna pásma tohoto výstupu se nastaví na 0 dB. Předzesílení a efekty zůstanou, jak jsou.</string>
     <string name="eq_flatten_confirm">Vyrovnat</string>
     <string name="eq_band_slider">Pásmo %1$s</string>
-    <string name="presets_title">Presety</string>
-    <string name="presets_target">Preset se načte do profilu %1$s.</string>
     <string name="presets_builtin">Vestavěné</string>
     <string name="presets_own">Vlastní</string>
     <string name="presets_empty_title">Zatím žádné vlastní presety</string>
-    <string name="presets_empty_text">Ulož aktuální zvuk, nebo importuj preset, který ti někdo poslal.</string>
     <string name="preset_flat">Rovný</string>
     <string name="preset_bass">Basy</string>
     <string name="preset_treble">Výšky</string>
     <string name="preset_vocal">Hlas</string>
-    <string name="preset_flat_text">Všechna pásma na 0 dB</string>
-    <string name="preset_bass_text">Víc basů, až +6 dB</string>
-    <string name="preset_treble_text">Jasnější od 2 kHz, až +6 dB</string>
-    <string name="preset_vocal_text">Hlasy víc vepředu, méně dunění</string>
-    <string name="preset_save">Uložit aktuální</string>
-    <string name="preset_import">Importovat</string>
     <string name="preset_save_title">Uložit preset</string>
     <string name="preset_save_text">Uloží ekvalizér, předzesílení a omezovač tohoto výstupu.</string>
     <string name="preset_name">Název</string>
@@ -153,17 +144,10 @@
     <string name="preset_active">Používá se</string>
     <string name="preset_actions">Další akce</string>
     <string name="preset_imported">%1$s přidán</string>
-    <string name="preset_imported_text">Načteš ho klepnutím níže.</string>
+    <string name="preset_imported_text">Najdeš ho mezi vlastními presety na záložce Ekvalizér.</string>
     <string name="preset_import_failed">Preset se nepodařilo importovat</string>
     <string name="preset_import_newer">Uložila ho novější verze Ekvalu. Aktualizuj aplikaci a zkus to znovu.</string>
     <string name="preset_import_invalid">Tohle není preset Ekvalu, nebo je soubor poškozený. Nic se nezměnilo.</string>
-    <plurals name="preset_bands">
-        <item quantity="one">%1$d pásmo</item>
-        <item quantity="few">%1$d pásma</item>
-        <item quantity="many">%1$d pásma</item>
-        <item quantity="other">%1$d pásem</item>
-    </plurals>
-    <string name="eq_title">Ekvalizér</string>
     <string name="eq_channel_left_short">L</string>
     <string name="eq_channel_right_short">P</string>
     <string name="eq_exact_range">Od −12 do +12 dB</string>
@@ -256,7 +240,6 @@
         <item quantity="many">%d pásma</item>
         <item quantity="other">%d pásem</item>
     </plurals>
-    <string name="preset_night_text">Rovný EQ a kompresor v nočním režimu.</string>
     <string name="status_yes">Ano</string>
     <string name="status_no">Ne</string>
     <string name="settings_troubleshooting">Řešení problémů</string>
@@ -333,7 +316,7 @@
     <string name="help_outputs_title">Výstupy a zařízení</string>
     <string name="help_outputs_body">Ekval drží nastavení pro reproduktor, sluchátka na kabel, USB a Bluetooth. Bluetooth a USB zařízení si navíc pamatuje jednotlivě: každá sluchátka mají svůj zvuk. Zařízení, které ještě nastavené nebylo, začne s nastavením svého typu.\n\nNa záložce Výstupy jsou typy i zapamatovaná zařízení. Zapomenout zařízení odebere; příště bude hrát s nastavením svého typu.</string>
     <string name="help_presets_title">Presety</string>
-    <string name="help_presets_body">Preset je uložená kopie nastavení výstupu. Ulož ho ikonou záložky na záložce EQ, načti na libovolném výstupu, sdílej jako soubor a importuj soubory od ostatních. Se Zahrnout efekty nese preset i panoramu a efekty; bez toho načtení změní jen ekvalizér a předzesílení.\n\nVestavěné presety nastaví jen ekvalizér; Noční režim navíc zapne noční režim kompresoru.</string>
+    <string name="help_presets_body">Preset je uložená kopie nastavení výstupu. Vybereš ho v nabídce nahoře v ekvalizéru; jakmile zvuk změníš, název se zobrazí kurzívou s hvězdičkou. Ukládá se tlačítkem plus vedle nabídky: přes vlastní preset, který se používá, nebo jako nový. Vlastní presety přejmenuješ, sdílíš nebo smažeš přes tři tečky vedle nich; soubory od ostatních importuješ v Nastavení. Se Zahrnout efekty nese preset i panoramu a efekty; bez toho načtení změní jen ekvalizér a předzesílení.\n\nVestavěné presety nastaví jen ekvalizér; Noční režim navíc zapne noční režim kompresoru.</string>
     <string name="help_trouble_title">Když efekt není slyšet</string>
     <string name="help_trouble_body">Zkontroluj, že je zapnutý přepínač na záložce EQ a že hlavička ukazuje výstup, který slyšíš.\n\nPokud záložka EQ hlásí, že se efekt nepodařilo navázat, nebo přehrávač své přehrávání neohlašuje, otevři Nastavení → Kompatibilita zařízení a zvol Globální výstup.\n\nNěkteré přehrávače posílají zvuk přímo do hardwaru (třeba přehrávání ve vysokém rozlišení nebo offload); tam efekty nedosáhnou. Takové režimy v přehrávači vypni.\n\nZvukové efekty výrobce (Dolby, Dirac a jiné) mohou působit před Ekvalem nebo po něm; pro férové srovnání je vypni.\n\nKdyž nic nepomůže, exportuj log v Nastavení → Log a přilož ho k hlášení chyby. Log neobsahuje názvy zařízení.</string>
     <string name="help_ctx_compressor">Noční režim tlumí špičky a zvedá tiché části, Hlasitý poslech drží hudbu hutnou v hluku, Vyrovnání hlasitosti srovnává skladby a vždy běží s limiterem. Pokročilý režim ukazuje přesně to, co se zapisuje do efektu.</string>
@@ -408,4 +391,12 @@
     <string name="privacy_sync_text">Jen když ji nastavíš, posílá Ekval profily a presety bez názvů zařízení na zadaný server, přes HTTPS. Heslo zůstává v telefonu, šifrované klíčem z Android Keystore, a nikdy není v záloze. Přístup k síti má aplikace jen kvůli tomu.</string>
     <string name="help_backup_title">Záloha a synchronizace</string>
     <string name="help_backup_body">Soubor zálohy obsahuje profily všech čtyř typů výstupu a tvoje presety, nic o zařízeních. Obnovení nahradí profily a presety se stejným názvem a ostatní ponechá.\n\nZáloha Androidu zkopíruje nastavení Ekvalu na tvůj účet Google a na nový telefon; tady ji můžeš vypnout.\n\nSynchronizace přes WebDAV drží profily a presety na tvém vlastním serveru (Nextcloud, ownCloud a další). Každý profil a každý preset se slučuje zvlášť: vyhrává pozdější změna, takže dva telefony, které mění různé profily, si změny nepřepíšou. Přenáší se i smazání. Synchronizace proběhne chvíli po změně, při spuštění aplikace, každých několik hodin na pozadí a po klepnutí na Synchronizovat teď.</string>
+    <string name="presets_none">Bez presetu</string>
+    <string name="presets_modified">Upraveno</string>
+    <string name="preset_overwrite">Přepsat „%1$s“</string>
+    <string name="preset_overwrite_text">Preset dostane aktuální nastavení.</string>
+    <string name="preset_save_new">Uložit jako nový</string>
+    <string name="preset_save_new_text">Původní preset zůstane beze změny.</string>
+    <string name="settings_import_preset">Importovat preset</string>
+    <string name="settings_import_preset_text">Přidá preset ze souboru mezi vlastní</string>
 </resources>

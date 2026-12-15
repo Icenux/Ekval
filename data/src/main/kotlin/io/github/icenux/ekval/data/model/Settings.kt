@@ -12,6 +12,10 @@ enum class OutputType { SPEAKER, WIRED, USB, BLUETOOTH }
  */
 @Serializable
 data class OutputDevice(val type: OutputType, val name: String? = null, val address: String? = null) {
+    /** Identifies the device, or else its output type, wherever something is kept per output. */
+    val storeKey: String
+        get() = key ?: type.name
+
     /** Identifies the device among the remembered ones; null when only its type is known. */
     val key: String?
         get() = if (name == null &&
@@ -104,8 +108,22 @@ data class Settings(
     /** When each profile and preset last changed, by sync key; see [io.github.icenux.ekval.data.sync.SyncKey]. */
     val changes: Map<String, Long> = emptyMap(),
     /** When a profile or preset was deleted, so that a sync does not bring it back. */
-    val removed: Map<String, Long> = emptyMap()
+    val removed: Map<String, Long> = emptyMap(),
+    /** The preset last loaded or saved on each output, by [OutputDevice.storeKey]; kept on this device only. */
+    val activePresets: Map<String, String> = emptyMap()
 ) {
+    /** The id of the preset last loaded or saved on [device], if any. */
+    fun activePresetFor(device: OutputDevice): String? = activePresets[device.storeKey]
+
+    fun withActivePreset(device: OutputDevice, id: String): Settings =
+        copy(activePresets = activePresets + (device.storeKey to id))
+
+    /** Removes preset [id] and forgets it on every output it was active on. */
+    fun withoutPreset(id: String): Settings = copy(
+        presets = presets.filterNot { it.id == id },
+        activePresets = activePresets.filterValues { it != id }
+    )
+
     /** The profile of [output]; an output that was never set up plays without effect. */
     fun profileFor(output: OutputType): Profile = profiles[output] ?: Profile()
 

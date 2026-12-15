@@ -98,30 +98,53 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
         }
     }
 
-    /** Saves the current output's profile as a new preset and returns it. */
+    /** The id of the preset last loaded or saved on the current output, if any. */
+    val activePresetId: StateFlow<String?> = combine(settings, output) { stored, output ->
+        stored?.activePresetFor(output)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Saves the current output's profile as a new preset, which becomes the output's active one. */
     fun savePreset(name: String, includeEffects: Boolean): Preset {
         val preset = Preset(UUID.randomUUID().toString(), name.trim(), profile.value, includeEffects)
-        updateSettings { it.copy(presets = it.presets + preset) }
+        val device = output.value
+        updateSettings { it.copy(presets = it.presets + preset).withActivePreset(device, preset.id) }
         return preset
     }
 
-    /** Loads [preset] onto the current output. */
-    fun loadPreset(preset: Preset) = editProfile { preset.appliedTo(it) }
+    /** Replaces the settings kept in preset [id] with the current output's profile. */
+    fun overwritePreset(id: String, includeEffects: Boolean) {
+        val current = profile.value
+        val device = output.value
+        updateSettings { settings ->
+            settings.copy(
+                presets = settings.presets.map {
+                    if (it.id == id) it.copy(profile = current, includesEffects = includeEffects) else it
+                }
+            ).withActivePreset(device, id)
+        }
+    }
 
-    fun loadBuiltIn(preset: BuiltInPreset) = editProfile { preset.appliedTo(it) }
+    /** Loads [preset] onto the current output. */
+    fun loadPreset(preset: Preset) {
+        editProfile { preset.appliedTo(it) }
+        markActive(preset.id)
+    }
+
+    fun loadBuiltIn(preset: BuiltInPreset) {
+        editProfile { preset.appliedTo(it) }
+        markActive(preset.id)
+    }
+
+    private fun markActive(id: String) {
+        val device = output.value
+        updateSettings { it.withActivePreset(device, id) }
+    }
 
     fun renamePreset(id: String, name: String) = updateSettings { settings ->
         settings.copy(presets = settings.presets.map { if (it.id == id) it.copy(name = name.trim()) else it })
     }
 
-    fun deletePreset(id: String) = updateSettings { settings ->
-        settings.copy(
-            presets = settings.presets.filterNot {
-                it.id ==
-                    id
-            }
-        )
-    }
+    fun deletePreset(id: String) = updateSettings { it.withoutPreset(id) }
 
     /** Adds a preset from a file; an imported preset gets its own id so it never replaces another. */
     fun importPreset(uri: Uri, onResult: (PresetImport) -> Unit) {

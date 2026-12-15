@@ -119,22 +119,13 @@
     <string name="eq_flatten_text">All bands of this output go to 0 dB. The preamp and the effects stay as they are.</string>
     <string name="eq_flatten_confirm">Flatten</string>
     <string name="eq_band_slider">Band %1$s</string>
-    <string name="presets_title">Presets</string>
-    <string name="presets_target">A preset loads into the profile of %1$s.</string>
     <string name="presets_builtin">Built in</string>
     <string name="presets_own">Yours</string>
     <string name="presets_empty_title">No presets of your own yet</string>
-    <string name="presets_empty_text">Save the current sound, or import a preset someone shared with you.</string>
     <string name="preset_flat">Flat</string>
     <string name="preset_bass">Bass</string>
     <string name="preset_treble">Treble</string>
     <string name="preset_vocal">Vocal</string>
-    <string name="preset_flat_text">Every band at 0 dB</string>
-    <string name="preset_bass_text">More low end, up to +6 dB</string>
-    <string name="preset_treble_text">Brighter from 2 kHz, up to +6 dB</string>
-    <string name="preset_vocal_text">Voices forward, less rumble</string>
-    <string name="preset_save">Save current</string>
-    <string name="preset_import">Import</string>
     <string name="preset_save_title">Save preset</string>
     <string name="preset_save_text">Saves the equalizer, the preamp and the limiter of this output.</string>
     <string name="preset_name">Name</string>
@@ -152,15 +143,10 @@
     <string name="preset_active">In use</string>
     <string name="preset_actions">More actions</string>
     <string name="preset_imported">%1$s was added</string>
-    <string name="preset_imported_text">Tap it below to load it.</string>
+    <string name="preset_imported_text">You find it among your own presets on the Equalizer tab.</string>
     <string name="preset_import_failed">The preset could not be imported</string>
     <string name="preset_import_newer">It was saved by a newer version of Ekval. Update the app and try again.</string>
     <string name="preset_import_invalid">This is not an Ekval preset, or the file is damaged. Nothing has changed.</string>
-    <plurals name="preset_bands">
-        <item quantity="one">%1$d band</item>
-        <item quantity="other">%1$d bands</item>
-    </plurals>
-    <string name="eq_title">Equalizer</string>
     <string name="eq_channel_left_short">L</string>
     <string name="eq_channel_right_short">R</string>
     <string name="eq_exact_range">From −12 to +12 dB</string>
@@ -251,7 +237,6 @@
         <item quantity="one">%d band</item>
         <item quantity="other">%d bands</item>
     </plurals>
-    <string name="preset_night_text">Flat EQ with the compressor in night mode.</string>
     <string name="status_yes">Yes</string>
     <string name="status_no">No</string>
     <string name="settings_troubleshooting">Troubleshooting</string>
@@ -328,7 +313,7 @@
     <string name="help_outputs_title">Outputs and devices</string>
     <string name="help_outputs_body">Ekval keeps settings for the speaker, for wired headphones, for USB and for Bluetooth. Bluetooth and USB devices are also remembered one by one: each pair of headphones keeps its own sound. A device that has not been set up yet starts from the settings of its type.\n\nThe Outputs tab lists the types and the remembered devices. Forget removes a device; next time it plays with the settings of its type.</string>
     <string name="help_presets_title">Presets</string>
-    <string name="help_presets_body">A preset is a saved copy of the settings of an output. Save it with the bookmark icon on the EQ tab, load it on any output, share it as a file and import files from others. With Include effects the preset also carries the balance and the effects; without it, loading changes only the equalizer and the preamp.\n\nThe built-in presets set only the equalizer; Night also turns on the night mode of the compressor.</string>
+    <string name="help_presets_body">A preset is a saved copy of the settings of an output. Pick one from the menu at the top of the equalizer; once you change the sound, the name turns italic with a star. Save with the plus button next to it: over your own preset in use, or as a new one. Rename, share or delete your own presets from the three dots beside them; import files from others in Settings. With Include effects the preset also carries the balance and the effects; without it, loading changes only the equalizer and the preamp.\n\nThe built-in presets set only the equalizer; Night also turns on the night mode of the compressor.</string>
     <string name="help_trouble_title">When the effect is not heard</string>
     <string name="help_trouble_body">Check that the switch on the EQ tab is on and that the header names the output you hear.\n\nIf the EQ tab says the effect could not be attached, or the player does not announce its playback, open Settings → Device compatibility and choose Global output.\n\nSome players send the sound directly to the hardware (for example high-resolution or offloaded playback); effects do not reach it. Turn such modes off in the player.\n\nSound effects of the manufacturer (Dolby, Dirac and others) can act before or after Ekval; turn them off for a fair comparison.\n\nIf nothing helps, export the log in Settings → Log and attach it to a bug report. The log names no devices.</string>
     <string name="help_ctx_compressor">Night mode softens peaks and lifts quiet parts; Loud listening keeps the music dense in noise; Volume levelling evens out tracks and always runs with the limiter. The advanced mode shows exactly what is written to the effect.</string>
@@ -399,4 +384,12 @@
     <string name="privacy_sync_text">Only if you set it up, Ekval sends profiles and presets, without device names, to the server you entered, over HTTPS. The password stays in the phone, encrypted with a key from the Android Keystore, and is never part of a backup. The app has network access for this alone.</string>
     <string name="help_backup_title">Backup and sync</string>
     <string name="help_backup_body">A backup file holds the profiles of all four output types and your presets, nothing about devices. Restoring replaces the profiles and presets with the same name and keeps the others.\n\nAndroid backup copies the settings of Ekval to your Google account and to a new phone; you can turn it off here.\n\nWebDAV sync keeps profiles and presets on your own server (Nextcloud, ownCloud and others). Each profile and each preset is merged on its own: the later change wins, so two phones that change different profiles both keep their changes. A deletion is carried over too. The sync runs shortly after a change, when the app starts, every few hours in the background and when you tap Sync now.</string>
+    <string name="presets_none">No preset</string>
+    <string name="presets_modified">Changed</string>
+    <string name="preset_overwrite">Overwrite “%1$s”</string>
+    <string name="preset_overwrite_text">The preset gets the current settings.</string>
+    <string name="preset_save_new">Save as new</string>
+    <string name="preset_save_new_text">The original preset stays as it is.</string>
+    <string name="settings_import_preset">Import preset</string>
+    <string name="settings_import_preset_text">Adds a preset from a file to your own</string>
 </resources>

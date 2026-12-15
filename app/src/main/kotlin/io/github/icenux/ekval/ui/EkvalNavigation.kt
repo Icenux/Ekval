@@ -60,7 +60,6 @@ import io.github.icenux.ekval.ui.help.HelpArticleScreen
 import io.github.icenux.ekval.ui.help.HelpScreen
 import io.github.icenux.ekval.ui.help.LocalHelpNavigator
 import io.github.icenux.ekval.ui.outputs.OutputsScreen
-import io.github.icenux.ekval.ui.presets.PresetsScreen
 import io.github.icenux.ekval.ui.settings.AboutScreen
 import io.github.icenux.ekval.ui.settings.CompatibilityScreen
 import io.github.icenux.ekval.ui.settings.LicencesScreen
@@ -176,12 +175,10 @@ private fun NavGraphBuilder.eqTab(navController: NavHostController, viewModel: M
             EqScreen(
                 viewModel,
                 onOpenAttenuator = { navController.navigate(Routes.ATTENUATOR) },
-                onOpenPresets = { navController.navigate(Routes.PRESETS) },
                 onOpenCompatibility = { navController.navigate(Routes.COMPATIBILITY) }
             )
         }
         page(Routes.ATTENUATOR) { AttenuatorScreen(viewModel, onBack = { navController.popBackStack() }) }
-        page(Routes.PRESETS) { PresetsScreen(viewModel, onBack = { navController.popBackStack() }) }
     }
 }
 

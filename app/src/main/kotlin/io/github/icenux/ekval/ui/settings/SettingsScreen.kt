@@ -1,5 +1,7 @@
 package io.github.icenux.ekval.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,9 +23,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +54,7 @@ import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SectionHeading
 import io.github.icenux.ekval.ui.components.SwitchRow
+import io.github.icenux.ekval.ui.presets.PresetImport
 import io.github.icenux.ekval.ui.theme.Palette
 import io.github.icenux.ekval.ui.theme.paletteFor
 
@@ -72,6 +77,10 @@ fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
     val current = settings ?: Settings()
     val systemDark = isSystemInDarkTheme()
     var choosingPrecision by remember { mutableStateOf(false) }
+    var importResult by remember { mutableStateOf<PresetImport?>(null) }
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importPreset(uri) { importResult = it }
+    }
     // With "follow system" the card of the theme in use is marked.
     val shown = if (current.theme == ThemeChoice.SYSTEM) {
         if (systemDark) ThemeChoice.AMOLED else ThemeChoice.LIGHT
@@ -135,7 +144,16 @@ fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
                     onDismiss = { choosingPrecision = false }
                 )
             }
+            LinkRow(
+                title = stringResource(R.string.settings_import_preset),
+                subtitle = stringResource(R.string.settings_import_preset_text),
+                icon = R.drawable.ic_download,
+                onClick = {
+                    importPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
+                }
+            )
         }
+        importResult?.let { ImportResultDialog(it, onDismiss = { importResult = null }) }
         SectionHeading(stringResource(R.string.settings_app))
         SectionCard {
             LinkRow(
@@ -277,4 +295,32 @@ private fun ThemeCard(palette: Palette, label: String, selected: Boolean, onClic
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
         )
     }
+}
+
+/** What came of importing a preset file: where it went, or why nothing changed. */
+@Composable
+private fun ImportResultDialog(result: PresetImport, onDismiss: () -> Unit) {
+    val (title, text) = when (result) {
+        is PresetImport.Added ->
+            stringResource(R.string.preset_imported, result.preset.name) to
+                stringResource(R.string.preset_imported_text)
+
+        PresetImport.Newer -> stringResource(R.string.preset_import_failed) to
+            stringResource(R.string.preset_import_newer)
+
+        PresetImport.Invalid ->
+            stringResource(R.string.preset_import_failed) to stringResource(R.string.preset_import_invalid)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                painterResource(if (result is PresetImport.Added) R.drawable.ic_check else R.drawable.ic_error),
+                contentDescription = null
+            )
+        },
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } }
+    )
 }

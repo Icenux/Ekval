@@ -116,22 +116,13 @@
     <string name="eq_flatten_text">Alle Bänder dieses Ausgangs werden auf 0 dB gesetzt. Vorverstärkung und Effekte bleiben, wie sie sind.</string>
     <string name="eq_flatten_confirm">Zurücksetzen</string>
     <string name="eq_band_slider">Band %1$s</string>
-    <string name="presets_title">Presets</string>
-    <string name="presets_target">Ein Preset wird in das Profil %1$s geladen.</string>
     <string name="presets_builtin">Integriert</string>
     <string name="presets_own">Eigene</string>
     <string name="presets_empty_title">Noch keine eigenen Presets</string>
-    <string name="presets_empty_text">Speichere den aktuellen Klang oder importiere ein Preset, das dir jemand geschickt hat.</string>
     <string name="preset_flat">Linear</string>
     <string name="preset_bass">Bass</string>
     <string name="preset_treble">Höhen</string>
     <string name="preset_vocal">Stimme</string>
-    <string name="preset_flat_text">Alle Bänder auf 0 dB</string>
-    <string name="preset_bass_text">Mehr Bass, bis +6 dB</string>
-    <string name="preset_treble_text">Heller ab 2 kHz, bis +6 dB</string>
-    <string name="preset_vocal_text">Stimmen nach vorn, weniger Dröhnen</string>
-    <string name="preset_save">Aktuelles speichern</string>
-    <string name="preset_import">Importieren</string>
     <string name="preset_save_title">Preset speichern</string>
     <string name="preset_save_text">Speichert Equalizer, Vorverstärkung und Begrenzer dieses Ausgangs.</string>
     <string name="preset_name">Name</string>
@@ -149,15 +140,10 @@
     <string name="preset_active">Aktiv</string>
     <string name="preset_actions">Weitere Aktionen</string>
     <string name="preset_imported">%1$s hinzugefügt</string>
-    <string name="preset_imported_text">Tippe unten darauf, um es zu laden.</string>
+    <string name="preset_imported_text">Du findest es unter den eigenen Presets im Tab Equalizer.</string>
     <string name="preset_import_failed">Das Preset konnte nicht importiert werden</string>
     <string name="preset_import_newer">Es wurde mit einer neueren Ekval-Version gespeichert. Aktualisiere die App und versuche es erneut.</string>
     <string name="preset_import_invalid">Das ist kein Ekval-Preset oder die Datei ist beschädigt. Nichts wurde geändert.</string>
-    <plurals name="preset_bands">
-        <item quantity="one">%1$d Band</item>
-        <item quantity="other">%1$d Bänder</item>
-    </plurals>
-    <string name="eq_title">Equalizer</string>
     <string name="eq_channel_left_short">L</string>
     <string name="eq_channel_right_short">R</string>
     <string name="eq_exact_range">Von −12 bis +12 dB</string>
@@ -248,7 +234,6 @@
         <item quantity="one">%d Band</item>
         <item quantity="other">%d Bänder</item>
     </plurals>
-    <string name="preset_night_text">Flacher EQ und Kompressor im Nachtmodus.</string>
     <string name="status_yes">Ja</string>
     <string name="status_no">Nein</string>
     <string name="settings_troubleshooting">Fehlerbehebung</string>
@@ -325,7 +310,7 @@
     <string name="help_outputs_title">Ausgaben und Geräte</string>
     <string name="help_outputs_body">Ekval führt Einstellungen für den Lautsprecher, kabelgebundene Kopfhörer, USB und Bluetooth. Bluetooth- und USB-Geräte merkt es sich zusätzlich einzeln: jeder Kopfhörer behält seinen Klang. Ein noch nicht eingerichtetes Gerät beginnt mit den Einstellungen seines Typs.\n\nDer Tab Ausgaben zeigt die Typen und die gemerkten Geräte. Vergessen entfernt ein Gerät; beim nächsten Mal spielt es mit den Einstellungen seines Typs.</string>
     <string name="help_presets_title">Presets</string>
-    <string name="help_presets_body">Ein Preset ist eine gespeicherte Kopie der Einstellungen einer Ausgabe. Speichere es mit dem Lesezeichen-Symbol im Tab EQ, lade es auf jeder Ausgabe, teile es als Datei und importiere Dateien von anderen. Mit Effekte einschließen enthält das Preset auch Balance und Effekte; ohne ändert das Laden nur Equalizer und Vorverstärkung.\n\nDie eingebauten Presets stellen nur den Equalizer ein; Nachtmodus schaltet zusätzlich den Nachtmodus des Kompressors ein.</string>
+    <string name="help_presets_body">Ein Preset ist eine gespeicherte Kopie der Einstellungen einer Ausgabe. Wähle es im Menü oben im Equalizer; sobald du den Klang änderst, erscheint der Name kursiv mit einem Stern. Gespeichert wird mit dem Plus daneben: über das eigene Preset, das gerade verwendet wird, oder als neues. Eigene Presets benennst du über die drei Punkte daneben um, teilst oder löschst sie dort; Dateien von anderen importierst du in den Einstellungen. Mit Effekte einschließen enthält das Preset auch Balance und Effekte; ohne ändert das Laden nur Equalizer und Vorverstärkung.\n\nDie eingebauten Presets stellen nur den Equalizer ein; Nachtmodus schaltet zusätzlich den Nachtmodus des Kompressors ein.</string>
     <string name="help_trouble_title">Wenn der Effekt nicht zu hören ist</string>
     <string name="help_trouble_body">Prüfe, dass der Schalter im Tab EQ an ist und die Kopfzeile die Ausgabe nennt, die du hörst.\n\nMeldet der Tab EQ, dass der Effekt nicht angebunden werden konnte, oder meldet der Player seine Wiedergabe nicht, öffne Einstellungen → Gerätekompatibilität und wähle Globale Ausgabe.\n\nManche Player schicken den Ton direkt an die Hardware (etwa hochauflösende oder ausgelagerte Wiedergabe); dorthin reichen Effekte nicht. Schalte solche Modi im Player aus.\n\nKlangeffekte des Herstellers (Dolby, Dirac und andere) können vor oder nach Ekval wirken; schalte sie für einen fairen Vergleich aus.\n\nHilft nichts, exportiere das Protokoll unter Einstellungen → Protokoll und hänge es an eine Fehlermeldung. Das Protokoll nennt keine Geräte.</string>
     <string name="help_ctx_compressor">Der Nachtmodus dämpft Spitzen und hebt leise Stellen an; Lautes Hören hält die Musik im Lärm dicht; Lautstärkeausgleich gleicht Titel an und läuft immer mit dem Limiter. Der erweiterte Modus zeigt genau, was in den Effekt geschrieben wird.</string>
@@ -396,4 +381,12 @@
     <string name="privacy_sync_text">Nur wenn du sie einrichtest, sendet Ekval Profile und Presets ohne Gerätenamen an den eingetragenen Server, über HTTPS. Das Passwort bleibt im Telefon, verschlüsselt mit einem Schlüssel aus dem Android Keystore, und ist nie Teil einer Sicherung. Netzwerkzugriff hat die App nur dafür.</string>
     <string name="help_backup_title">Sicherung und Synchronisierung</string>
     <string name="help_backup_body">Eine Sicherungsdatei enthält die Profile aller vier Ausgabetypen und deine Presets, nichts über Geräte. Beim Wiederherstellen werden Profile und Presets mit gleichem Namen ersetzt, die übrigen bleiben.\n\nDie Android-Sicherung kopiert die Einstellungen von Ekval in dein Google-Konto und auf ein neues Telefon; hier kannst du sie ausschalten.\n\nDie WebDAV-Synchronisierung hält Profile und Presets auf deinem eigenen Server (Nextcloud, ownCloud und andere). Jedes Profil und jedes Preset wird einzeln zusammengeführt: Die spätere Änderung gewinnt, sodass zwei Telefone, die verschiedene Profile ändern, beide ihre Änderungen behalten. Auch Löschungen werden übertragen. Synchronisiert wird kurz nach einer Änderung, beim Start der App, alle paar Stunden im Hintergrund und wenn du auf Jetzt synchronisieren tippst.</string>
+    <string name="presets_none">Kein Preset</string>
+    <string name="presets_modified">Geändert</string>
+    <string name="preset_overwrite">„%1$s“ überschreiben</string>
+    <string name="preset_overwrite_text">Das Preset bekommt die aktuellen Einstellungen.</string>
+    <string name="preset_save_new">Als neues speichern</string>
+    <string name="preset_save_new_text">Das ursprüngliche Preset bleibt unverändert.</string>
+    <string name="settings_import_preset">Preset importieren</string>
+    <string name="settings_import_preset_text">Fügt ein Preset aus einer Datei zu den eigenen hinzu</string>
 </resources>

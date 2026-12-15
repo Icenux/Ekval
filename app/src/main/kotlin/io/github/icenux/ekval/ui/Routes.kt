@@ -9,7 +9,6 @@ object Routes {
 
     const val EQ = "eq"
     const val ATTENUATOR = "eq/attenuator"
-    const val PRESETS = "eq/presets"
     const val EFFECTS = "effects"
     const val PANORAMA = "effects/panorama"
     const val COMPRESSOR = "effects/compressor"

@@ -77,17 +77,13 @@ import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.CardShape
 import io.github.icenux.ekval.ui.components.InfoCard
+import io.github.icenux.ekval.ui.presets.PresetPicker
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
 
 @Composable
-fun EqScreen(
-    viewModel: MainViewModel,
-    onOpenAttenuator: () -> Unit,
-    onOpenPresets: () -> Unit,
-    onOpenCompatibility: () -> Unit = {}
-) {
+fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompatibility: () -> Unit = {}) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val output by viewModel.output.collectAsStateWithLifecycle()
     val backend by viewModel.backend.collectAsStateWithLifecycle()
@@ -121,7 +117,7 @@ fun EqScreen(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        MainSwitchHeader(viewModel, current, output, backend, onOpenPresets)
+        MainSwitchHeader(viewModel, current, output, backend)
         AnimatedVisibility(
             visible = current.enabled,
             modifier = Modifier.weight(1f),
@@ -145,6 +141,7 @@ fun EqScreen(
                 ) {
                     Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
                         EqHeader(
+                            viewModel = viewModel,
                             bands = postEq.bands,
                             linked = postEq.linked,
                             canFlatten = postEq.flattened() != postEq,
@@ -178,7 +175,7 @@ fun EqScreen(
                                     }
                                 },
                                 onOpen = onOpenAttenuator,
-                                modifier = Modifier.width(124.dp).fillMaxHeight()
+                                modifier = Modifier.width(PREAMP_WIDTH).fillMaxHeight()
                             )
                             VerticalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -242,6 +239,7 @@ private val Channel.shortLabel: Int
 
 @Composable
 private fun EqHeader(
+    viewModel: MainViewModel,
     bands: BandSet,
     linked: Boolean,
     canFlatten: Boolean,
@@ -250,11 +248,9 @@ private fun EqHeader(
     onFlatten: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.eq_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.weight(1f)
-        )
+        // The picker starts past the preamp, above the bands it sets.
+        Spacer(Modifier.width(PREAMP_WIDTH))
+        PresetPicker(viewModel, modifier = Modifier.weight(1f))
         SingleChoiceSegmentedButtonRow(modifier = Modifier.width(280.dp)) {
             BandSet.entries.forEachIndexed { index, set ->
                 SegmentedButton(
@@ -342,6 +338,9 @@ private fun Preamp(
     }
 }
 
+/** Width of the preamp column left of the bands. */
+private val PREAMP_WIDTH = 124.dp
+
 /** How long the equalizer takes to appear or go when the effect is switched. */
 private const val SWITCH_MS = 300
 
@@ -396,8 +395,7 @@ private fun MainSwitchHeader(
     viewModel: MainViewModel,
     settings: Settings,
     output: OutputDevice,
-    backend: BackendState,
-    onOpenPresets: () -> Unit
+    backend: BackendState
 ) {
     val context = LocalContext.current
     var explain by rememberSaveable { mutableStateOf(false) }
@@ -430,10 +428,6 @@ private fun MainSwitchHeader(
                 )
             }
         }
-        IconButton(onClick = onOpenPresets) {
-            Icon(painterResource(R.drawable.ic_bookmark), stringResource(R.string.presets_title))
-        }
-        Spacer(Modifier.width(8.dp))
         val switchLabel = stringResource(R.string.main_switch)
         Switch(
             checked = settings.enabled,

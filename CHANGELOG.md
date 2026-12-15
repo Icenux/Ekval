@@ -19,8 +19,9 @@ version and date; the release workflow takes the notes of the tagged version fro
   Equal Loudness after ISO 226:2003 with calibration, and Android's Bass Boost, Loudness,
   Virtualizer and Reverb where the device has them.
 - Presets, including built-in ones, with import and export as files.
-- A level meter per band above the equalizer, off until turned on in Settings; it reads the output
-  mix through Android's Visualizer, which needs the microphone permission, and records nothing.
+- A level meter per band above the equalizer in green, amber and red, off until turned on in
+  Settings; it reads the output mix through Android's Visualizer, which needs the microphone
+  permission, and records nothing.
 - Backup of profiles and presets to a file, a switch for Android backup, and optional sync over
   WebDAV that merges every profile and preset on its own; on Android 17 a server in the home
   network asks for the local network permission.

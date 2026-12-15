@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -139,6 +140,7 @@ fun BandSurface(
 @Composable
 private fun LevelRow(count: Int, width: Dp, levels: () -> BandLevels?) {
     val scheme = MaterialTheme.colorScheme
+    val colors = if (scheme.background.luminance() < HALF) DarkMeter else LightMeter
     Canvas(modifier = Modifier.width(width).height(METER_ROW)) {
         val shown = levels()
         val column = size.width / count
@@ -158,9 +160,9 @@ private fun LevelRow(count: Int, width: Dp, levels: () -> BandLevels?) {
                 val topDb = METER_FLOOR_DB * (1f - (k + 1f) / segments)
                 val color = when {
                     k >= lit && k != peakSegment -> scheme.outlineVariant.copy(alpha = UNLIT_ALPHA)
-                    topDb > HOT_DB -> scheme.error
-                    topDb > WARM_DB -> scheme.secondary
-                    else -> scheme.primary
+                    topDb > HOT_DB -> colors.hot
+                    topDb > WARM_DB -> colors.warm
+                    else -> colors.safe
                 }
                 drawRoundRect(
                     color,
@@ -442,6 +444,15 @@ private val SEGMENT = 6.dp
 private val SEGMENT_GAP = 2.dp
 private val SEGMENT_RADIUS = 1.5.dp
 private const val UNLIT_ALPHA = 0.5f
+
+/**
+ * The meter's colours are fixed, not the theme's: green, amber and red carry a meaning the
+ * accent of a theme would lose. Each has a shade for light and one for dark backgrounds.
+ */
+private class MeterColors(val safe: Color, val warm: Color, val hot: Color)
+
+private val LightMeter = MeterColors(Color(0xFF2E9E3E), Color(0xFFD99000), Color(0xFFD32F2F))
+private val DarkMeter = MeterColors(Color(0xFF5BD46A), Color(0xFFFFC233), Color(0xFFFF5449))
 
 /** Segments above these levels turn the warning colours. */
 private const val WARM_DB = -12f

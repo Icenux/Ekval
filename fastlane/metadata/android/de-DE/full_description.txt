@@ -24,7 +24,7 @@ Ekval ist ein systemweiter Equalizer für Android, der ohne Root auf den Audioef
 </ul>
 
 <b>Datenschutz</b>
-Ekval fragt nicht nach Mikrofon oder Aufnahme. Ohne WebDAV-Synchronisierung sendet es nichts; die Netzwerkberechtigung gibt es nur dafür.
+Nach dem Mikrofon fragt Ekval nur für die Pegelanzeige, wenn du sie einschaltest; sie liest, was das Gerät abspielt, und nimmt nichts auf. Ohne WebDAV-Synchronisierung sendet es nichts; die Netzwerkberechtigung gibt es nur dafür.
 
 <b>Grenzen</b>
 Ohne Root kann Ekval nur den Klang von Apps verändern, die es zulassen: Die meisten Musikplayer melden ihre Audiositzungen; für die übrigen hängt sich Ekval an die globale Ausgabe, wo das Gerät es erlaubt. Effekte, die einen nativen Treiber brauchen, gehören nicht dazu.

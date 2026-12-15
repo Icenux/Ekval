@@ -24,7 +24,7 @@ Ekval je systémový ekvalizér pro Android, který funguje bez rootu nad zvukov
 </ul>
 
 <b>Soukromí</b>
-Ekval nežádá o mikrofon ani nahrávání. Bez synchronizace přes WebDAV nic nikam neposílá; oprávnění k síti má jen kvůli ní.
+O mikrofon Ekval žádá jen pro měřič úrovně, když ho zapneš; čte, co zařízení hraje, a nic nenahrává. Bez synchronizace přes WebDAV nic nikam neposílá; oprávnění k síti má jen kvůli ní.
 
 <b>Omezení</b>
 Bez rootu Ekval upraví zvuk jen aplikacím, které to dovolí: většina přehrávačů hudby ohlašuje své zvukové relace; u ostatních se Ekval připojí na globální výstup, pokud to zařízení umožní. Efekty, které potřebují nativní ovladač, nejsou v rozsahu.

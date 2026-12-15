@@ -24,7 +24,7 @@ Ekval is a system-wide equalizer for Android that works without root, on top of 
 </ul>
 
 <b>Privacy</b>
-Ekval asks for no microphone or recording permission. Without WebDAV sync it sends nothing anywhere; the network permission exists only for that sync.
+Ekval asks for the microphone only for the level meter, when you turn it on; it reads what the device plays and records nothing. Without WebDAV sync it sends nothing anywhere; the network permission exists only for that sync.
 
 <b>Limits</b>
 Without root, Ekval can only shape the sound of apps that let it: most music players announce their audio sessions; for the others Ekval attaches to the global output where the device allows it. Effects that need a native driver are out of scope.

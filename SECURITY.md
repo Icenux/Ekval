@@ -16,7 +16,7 @@ Only the latest release gets security fixes. Please check that the problem still
 
 ## Scope
 
-Ekval processes sound on the device and asks for no microphone, recording, location or Bluetooth permission. Things that
+Ekval processes sound on the device and asks for no location or Bluetooth permission. It asks for the microphone only when the user turns on the level meter, which reads what the device plays through the Visualizer and records nothing. Things that
 are in scope include, for example:
 
 - another app on the device being able to change Ekval's settings or turn its effect on or off,

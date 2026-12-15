@@ -44,9 +44,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,10 +64,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.dsp.Listening
+import io.github.icenux.ekval.audio.dsp.Response
 import io.github.icenux.ekval.audio.dsp.effectsCurve
 import io.github.icenux.ekval.audio.engine.BackendState
 import io.github.icenux.ekval.data.model.Attenuator
@@ -72,7 +77,10 @@ import io.github.icenux.ekval.data.model.BandSet
 import io.github.icenux.ekval.data.model.Channel
 import io.github.icenux.ekval.data.model.OutputDevice
 import io.github.icenux.ekval.data.model.OutputType
+import io.github.icenux.ekval.data.model.PostEq
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.meter.BandLevels
+import io.github.icenux.ekval.meter.rememberBandLevels
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.CardShape
@@ -103,6 +111,12 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
     val channels = if (postEq.linked) listOf(Channel.LEFT) else Channel.entries
     val selectedIndex = selected.coerceIn(0, postEq.bands.count - 1)
     val locale = LocalConfiguration.current.locales[0]
+    val levels = rememberBandLevels(
+        enabled = current.enabled && current.levelMeter,
+        frequencies = postEq.bands.frequencies,
+        onFailure = viewModel.logEvent
+    )
+    val meterTop = meterRoom(levels)
 
     fun setGain(channel: Channel, index: Int, gainDb: Double) {
         viewModel.editProfile { it.copy(postEq = it.postEq.withBandGain(channel, index, gainDb)) }
@@ -175,40 +189,32 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
                                     }
                                 },
                                 onOpen = onOpenAttenuator,
+                                top = meterTop,
                                 modifier = Modifier.width(PREAMP_WIDTH).fillMaxHeight()
                             )
                             VerticalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                                 for (channel in channels) {
-                                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                                        GainScale(
-                                            title = if (postEq.linked) null else stringResource(channel.shortLabel),
-                                            modifier = Modifier.width(
-                                                52.dp
-                                            ).fillMaxHeight().padding(start = 8.dp, end = 4.dp)
-                                        )
-                                        BandSurface(
-                                            bands = postEq.bands,
-                                            gains = postEq.gainsFor(channel),
-                                            withEffects = postEq.bands.frequencies.mapIndexed { i, hz ->
-                                                postEq.gainsFor(channel)[i] + effects.gainDb(hz)
-                                            },
-                                            selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
-                                            locale = locale,
-                                            onSelect = {
-                                                selectedChannel = channel.ordinal
-                                                selected = it
-                                            },
-                                            onGain = { index, db -> setGain(channel, index, db) },
-                                            onExact = {
-                                                selectedChannel = channel.ordinal
-                                                selected = it
-                                                exactChannel = channel.ordinal
-                                                exact = it
-                                            },
-                                            modifier = Modifier.weight(1f).fillMaxHeight()
-                                        )
-                                    }
+                                    ChannelRow(
+                                        postEq = postEq,
+                                        channel = channel,
+                                        effects = effects,
+                                        selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
+                                        locale = locale,
+                                        meter = if (channel == channels.first()) levels else null,
+                                        onSelect = {
+                                            selectedChannel = channel.ordinal
+                                            selected = it
+                                        },
+                                        onGain = { index, db -> setGain(channel, index, db) },
+                                        onExact = {
+                                            selectedChannel = channel.ordinal
+                                            selected = it
+                                            exactChannel = channel.ordinal
+                                            exact = it
+                                        },
+                                        modifier = Modifier.fillMaxWidth().weight(1f)
+                                    )
                                 }
                                 Spacer(Modifier.height(CHIP_ROW))
                             }
@@ -230,6 +236,56 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
                 exact = -1
             },
             onDismiss = { exact = -1 }
+        )
+    }
+}
+
+/**
+ * The room the meter takes above the bands: its row once it reads, nothing until then. Only the
+ * meter itself reads the levels, so new ones redraw its row and nothing else.
+ */
+@Composable
+private fun meterRoom(levels: State<BandLevels?>): Dp {
+    val metered by remember(levels) { derivedStateOf { levels.value != null } }
+    return if (metered) METER_ROW else 0.dp
+}
+
+/**
+ * The scale and the surface of one channel. [meter] is given to the first one only: the meter
+ * hears the mix, so one stands for both channels.
+ */
+@Composable
+private fun ChannelRow(
+    postEq: PostEq,
+    channel: Channel,
+    effects: Response,
+    selected: Int,
+    locale: Locale,
+    meter: State<BandLevels?>?,
+    onSelect: (Int) -> Unit,
+    onGain: (Int, Double) -> Unit,
+    onExact: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val top = meter?.let { meterRoom(it) } ?: 0.dp
+    val gains = postEq.gainsFor(channel)
+    Row(modifier = modifier) {
+        GainScale(
+            title = if (postEq.linked) null else stringResource(channel.shortLabel),
+            top = top,
+            modifier = Modifier.width(52.dp).fillMaxHeight().padding(start = 8.dp, end = 4.dp)
+        )
+        BandSurface(
+            bands = postEq.bands,
+            gains = gains,
+            withEffects = postEq.bands.frequencies.mapIndexed { i, hz -> gains[i] + effects.gainDb(hz) },
+            selected = selected,
+            locale = locale,
+            onSelect = onSelect,
+            onGain = onGain,
+            onExact = onExact,
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            meter = if (top > 0.dp) ({ meter?.value }) else null
         )
     }
 }
@@ -304,11 +360,13 @@ private fun Preamp(
     onValue: (Double) -> Unit,
     onAutomatic: (Boolean) -> Unit,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    top: Dp = 0.dp
 ) {
     val label = stringResource(R.string.attenuator_title)
     val valueText = formatGain(valueDb, locale)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(top))
         Text(
             valueText,
             style = MaterialTheme.typography.labelMedium,

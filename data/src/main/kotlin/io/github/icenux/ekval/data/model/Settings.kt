@@ -103,6 +103,8 @@ data class Settings(
     val resolution: Resolution = Resolution.BALANCED,
     /** The app has explained and asked for the notification permission once; it does not nag again. */
     val notificationsAsked: Boolean = false,
+    /** The level meter above the bands; it needs the microphone permission, so it starts off. */
+    val levelMeter: Boolean = false,
     /** Android may copy these settings to the user's cloud backup. */
     val autoBackup: Boolean = true,
     /** When each profile and preset last changed, by sync key; see [io.github.icenux.ekval.data.sync.SyncKey]. */

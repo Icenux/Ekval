@@ -15,7 +15,7 @@ System-wide equalizer for Android, in the spirit of Wavelet, free and open sourc
 
 ## What it will not do
 
-Effects that need a native audio driver and root (Tube, AnalogX, convolver, stereo imager, crossfeed and similar ones from ViPER4Android) are out of scope. Ekval does not ask for microphone or recording permission. Names of Bluetooth and USB devices stay in the phone, so that each keeps its settings; they are never in exported files, backups to WebDAV or the log.
+Effects that need a native audio driver and root (Tube, AnalogX, convolver, stereo imager, crossfeed and similar ones from ViPER4Android) are out of scope. Ekval asks for the microphone only when you turn on the level meter: it reads what the device plays and records nothing. Names of Bluetooth and USB devices stay in the phone, so that each keeps its settings; they are never in exported files, backups to WebDAV or the log.
 
 ## Tech
 

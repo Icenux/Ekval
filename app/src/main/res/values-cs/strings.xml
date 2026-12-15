@@ -277,7 +277,7 @@
     <string name="permissions_open">Otevřít nastavení</string>
     <string name="permissions_battery_detail">Systém kvůli úspoře baterie efekt nezastaví</string>
     <string name="permissions_nothing_else_title">Nic dalšího</string>
-    <string name="permissions_nothing_else_text">Ekval nepotřebuje mikrofon, nahrávání, přístup k Bluetooth ani k poloze a ani root.</string>
+    <string name="permissions_nothing_else_text">Ekval nepotřebuje přístup k Bluetooth ani k poloze a ani root.</string>
     <string name="about_title">O aplikaci</string>
     <string name="about_subtitle">Verze, zdrojový kód, licence, soukromí</string>
     <string name="about_version">Verze %1$s (sestavení %2$d)</string>
@@ -289,7 +289,7 @@
     <string name="licences_subtitle">Knihovny, písmo a ikony v aplikaci</string>
     <string name="privacy_title">Soukromí</string>
     <string name="privacy_nothing_sent_title">Nic neodchází z telefonu samo</string>
-    <string name="privacy_nothing_sent_text">Bez synchronizace přes WebDAV Ekval nic nikam neposílá; nežádá o mikrofon ani nahrávání. Názvy Bluetooth a USB zařízení se ukládají jen v telefonu, aby si každé drželo své nastavení; nejsou v exportovaných souborech ani v logu.</string>
+    <string name="privacy_nothing_sent_text">Bez synchronizace přes WebDAV Ekval nic nikam neposílá; o mikrofon žádá jen pro měřič úrovně, který čte, co zařízení hraje, a nic nenahrává. Názvy Bluetooth a USB zařízení se ukládají jen v telefonu, aby si každé drželo své nastavení; nejsou v exportovaných souborech ani v logu.</string>
     <string name="privacy_backup_title">Záloha Androidu</string>
     <string name="privacy_backup_text">Pokud máš zapnutou zálohu Androidu, je nastavení Ekvalu včetně názvů zařízení součástí zálohy na tvém účtu Google.</string>
     <string name="language_title">Jazyk</string>
@@ -310,7 +310,7 @@
     <string name="help_rootless_title">Jak Ekval funguje bez rootu</string>
     <string name="help_rootless_body">Ekval používá zvukové efekty, které Android nabízí všem aplikacím, hlavně DynamicsProcessing. Přehrávače systému ohlásí své přehrávání a Ekval se na ně připojí. V globálním režimu sedí efekt místo toho na celém výstupu.\n\nVlastní zpracování zvuku Ekval nemá. Umí to, co umějí efekty tvého zařízení, proto na některých zařízeních část efektů chybí a výsledek se může lišit podle výrobce.</string>
     <string name="help_eq_title">Ekvalizér a předzesílení</string>
-    <string name="help_eq_body">Ekvalizér má 5, 10, 15 nebo 31 pásem na normovaných frekvencích (ISO 266); každé jde posunout až o 12 dB. Klepnutím na hodnotu nad pásmem ji zadáš přesně. Mono nastavuje oba kanály společně, Stereo ukáže zvlášť ekvalizér pro levý a pravý kanál.\n\nPředzesílení působí před ekvalizérem. Automatické sníží úroveň o největší zesílení, aby se zvuk neořezával. Ruční jde posunout až o 12 dB oběma směry. Limiter na konci zachytí špičky, které by se přesto ořezaly.\n\nČárkovaná čára ukazuje, co hraje včetně efektů, které mění křivku (Bass Tuner, Clarity, Equal Loudness).</string>
+    <string name="help_eq_body">Ekvalizér má 5, 10, 15 nebo 31 pásem na normovaných frekvencích (ISO 266); každé jde posunout až o 12 dB. Klepnutím na hodnotu nad pásmem ji zadáš přesně. Mono nastavuje oba kanály společně, Stereo ukáže zvlášť ekvalizér pro levý a pravý kanál. Měřič úrovně zapneš v Nastavení; nad ekvalizérem pak ukazuje úroveň každého pásma. Slyší smíchaný výstup, proto je i ve Stereu jen jeden pro oba kanály.\n\nPředzesílení působí před ekvalizérem. Automatické sníží úroveň o největší zesílení, aby se zvuk neořezával. Ruční jde posunout až o 12 dB oběma směry. Limiter na konci zachytí špičky, které by se přesto ořezaly.\n\nČárkovaná čára ukazuje, co hraje včetně efektů, které mění křivku (Bass Tuner, Clarity, Equal Loudness).</string>
     <string name="help_effects_title">Efekty</string>
     <string name="help_effects_body">Kompresor: vyrovnává hlasité a tiché pasáže. Jednoduchý režim má hotová nastavení s jednou sílou, pokročilý nastaví každé ze čtyř pásem.\n\nDynamický EQ: pásma, která tlumí jen tehdy, když jsou jejich frekvence hlasitější než práh, třeba ostré výšky v hlasitých pasážích. Platforma nad prahem umí jen tlumit, ne zesilovat.\n\nBass Tuner: basy pod mezní frekvencí. Natural mění jen úroveň; Transient pustí úder tónu a zbytek přidrží; Sustain zachytí úder a nechá doznít dozvuk.\n\nEqual Loudness: při tichém poslechu ucho slyší méně basů a výšek. Po kalibraci je Ekval se snižováním hlasitosti systému doplňuje podle křivek stejné hlasitosti z ISO 226.\n\nClarity: výšková polička kolem 8,25 kHz.\n\nBass Boost, Loudness, Virtualizér a Reverb jsou efekty výrobce. Zobrazí se jen tam, kde je zařízení má, a automatické předzesílení s nimi nepočítá.</string>
     <string name="help_outputs_title">Výstupy a zařízení</string>
@@ -399,4 +399,8 @@
     <string name="preset_save_new_text">Původní preset zůstane beze změny.</string>
     <string name="settings_import_preset">Importovat preset</string>
     <string name="settings_import_preset_text">Přidá preset ze souboru mezi vlastní</string>
+    <string name="settings_level_meter">Měřič úrovně</string>
+    <string name="settings_level_meter_text">Úroveň každého pásma nad ekvalizérem. Ke čtení toho, co zařízení hraje, potřebuje oprávnění k mikrofonu; nic se nenahrává ani neodesílá.</string>
+    <string name="permissions_microphone">Mikrofon</string>
+    <string name="permissions_microphone_detail">Jen pro měřič úrovně, který čte, co zařízení hraje. Nic se nenahrává.</string>
 </resources>

@@ -3,6 +3,7 @@ package io.github.icenux.ekval.ui.settings
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings as SystemSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +46,7 @@ import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.engine.BuiltInKind
 import io.github.icenux.ekval.data.model.AttachMode
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.meter.canMeterLevels
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.EmptyState
 import io.github.icenux.ekval.ui.components.InfoCard
@@ -211,10 +213,12 @@ fun PermissionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(context.notificationsAllowed()) }
     var unrestricted by remember { mutableStateOf(context.isUnrestricted()) }
-    // Both are granted on system pages; look again whenever this page comes back.
+    var microphone by remember { mutableStateOf(context.canMeterLevels()) }
+    // All are granted on system pages; look again whenever this page comes back.
     LifecycleResumeEffect(Unit) {
         notifications = context.notificationsAllowed()
         unrestricted = context.isUnrestricted()
+        microphone = context.canMeterLevels()
         onPauseOrDispose {}
     }
     SettingsPage(stringResource(R.string.permissions_title), onBack) {
@@ -240,6 +244,20 @@ fun PermissionsScreen(onBack: () -> Unit) {
             )
             TextButton(
                 onClick = { context.openBatterySettings(unrestricted) },
+                modifier = Modifier.padding(start = 56.dp)
+            ) { Text(stringResource(R.string.permissions_open)) }
+            StatusRow(
+                stringResource(R.string.permissions_microphone),
+                microphone,
+                stringResource(R.string.permissions_microphone_detail)
+            )
+            TextButton(
+                onClick = {
+                    context.startSafely(
+                        Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(Uri.fromParts("package", context.packageName, null))
+                    )
+                },
                 modifier = Modifier.padding(start = 56.dp)
             ) { Text(stringResource(R.string.permissions_open)) }
         }

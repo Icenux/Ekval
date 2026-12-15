@@ -271,7 +271,7 @@
     <string name="permissions_open">Einstellungen öffnen</string>
     <string name="permissions_battery_detail">Das System beendet den Effekt nicht, um Akku zu sparen</string>
     <string name="permissions_nothing_else_title">Sonst nichts</string>
-    <string name="permissions_nothing_else_text">Ekval braucht kein Mikrofon, keine Aufnahme, keinen Zugriff auf Bluetooth oder Standort und kein Root.</string>
+    <string name="permissions_nothing_else_text">Ekval braucht keinen Zugriff auf Bluetooth oder Standort und kein Root.</string>
     <string name="about_title">Über Ekval</string>
     <string name="about_subtitle">Version, Quellcode, Lizenzen, Datenschutz</string>
     <string name="about_version">Version %1$s (Build %2$d)</string>
@@ -283,7 +283,7 @@
     <string name="licences_subtitle">Bibliotheken, Schrift und Symbole in der App</string>
     <string name="privacy_title">Datenschutz</string>
     <string name="privacy_nothing_sent_title">Nichts verlässt das Telefon von selbst</string>
-    <string name="privacy_nothing_sent_text">Ohne WebDAV-Synchronisierung sendet Ekval nichts; es fragt nicht nach Mikrofon oder Aufnahme. Namen von Bluetooth- und USB-Geräten bleiben nur auf dem Telefon, damit jedes seine Einstellungen behält; sie stehen weder in exportierten Dateien noch im Protokoll.</string>
+    <string name="privacy_nothing_sent_text">Ohne WebDAV-Synchronisierung sendet Ekval nichts; nach dem Mikrofon fragt es nur für die Pegelanzeige, die liest, was das Gerät abspielt, und nichts aufnimmt. Namen von Bluetooth- und USB-Geräten bleiben nur auf dem Telefon, damit jedes seine Einstellungen behält; sie stehen weder in exportierten Dateien noch im Protokoll.</string>
     <string name="privacy_backup_title">Android-Sicherung</string>
     <string name="privacy_backup_text">Ist die Android-Sicherung aktiv, gehören die Einstellungen von Ekval samt Gerätenamen zur Sicherung in deinem Google-Konto.</string>
     <string name="language_title">Sprache</string>
@@ -304,7 +304,7 @@
     <string name="help_rootless_title">Wie Ekval ohne Root funktioniert</string>
     <string name="help_rootless_body">Ekval nutzt die Audioeffekte, die Android jeder App anbietet, vor allem DynamicsProcessing. Player melden dem System ihre Wiedergabe, und Ekval hängt seinen Effekt daran. Im globalen Modus sitzt der Effekt stattdessen auf der gesamten Ausgabe.\n\nEine eigene Klangverarbeitung hat Ekval nicht. Es kann, was die Effekte deines Geräts können; deshalb fehlen auf manchen Geräten Effekte, und das Ergebnis kann je nach Hersteller abweichen.</string>
     <string name="help_eq_title">Equalizer und Vorverstärkung</string>
-    <string name="help_eq_body">Der Equalizer hat 5, 10, 15 oder 31 Bänder auf den genormten Frequenzen (ISO 266); jedes lässt sich um bis zu 12 dB verschieben. Ein Tipp auf den Wert über einem Band erlaubt die genaue Eingabe. Mono stellt beide Kanäle gemeinsam ein; Stereo zeigt je einen Equalizer für den linken und den rechten Kanal.\n\nDie Vorverstärkung wirkt vor dem Equalizer. Automatisch senkt sie den Pegel um die größte Anhebung, damit nichts übersteuert. Manuell lässt sie sich um bis zu 12 dB in beide Richtungen verschieben. Der Limiter am Ende fängt Spitzen ab, die dennoch übersteuern würden.\n\nDie gestrichelte Linie zeigt, was mit den Effekten spielt, die die Kurve verändern (Bass Tuner, Clarity, Equal Loudness).</string>
+    <string name="help_eq_body">Der Equalizer hat 5, 10, 15 oder 31 Bänder auf den genormten Frequenzen (ISO 266); jedes lässt sich um bis zu 12 dB verschieben. Ein Tipp auf den Wert über einem Band erlaubt die genaue Eingabe. Mono stellt beide Kanäle gemeinsam ein; Stereo zeigt je einen Equalizer für den linken und den rechten Kanal. Die Pegelanzeige schaltest du in den Einstellungen ein; sie zeigt dann über dem Equalizer den Pegel jedes Bands. Sie hört die gemischte Ausgabe, darum gibt es auch in Stereo nur eine für beide Kanäle.\n\nDie Vorverstärkung wirkt vor dem Equalizer. Automatisch senkt sie den Pegel um die größte Anhebung, damit nichts übersteuert. Manuell lässt sie sich um bis zu 12 dB in beide Richtungen verschieben. Der Limiter am Ende fängt Spitzen ab, die dennoch übersteuern würden.\n\nDie gestrichelte Linie zeigt, was mit den Effekten spielt, die die Kurve verändern (Bass Tuner, Clarity, Equal Loudness).</string>
     <string name="help_effects_title">Effekte</string>
     <string name="help_effects_body">Kompressor: gleicht laute und leise Passagen an. Der einfache Modus hat fertige Einstellungen mit einer Stärke; der erweiterte stellt jedes der vier Bänder ein.\n\nDynamischer EQ: Bänder, die nur absenken, solange ihre Frequenzen lauter als die Schwelle sind, etwa scharfe Höhen in lauten Passagen. Die Plattform kann oberhalb einer Schwelle nur absenken, nicht anheben.\n\nBass Tuner: der Bass unter der Grenzfrequenz. Natural ändert nur den Pegel; Transient lässt den Anschlag durch und hält den Rest; Sustain fängt den Anschlag und lässt das Ausklingen stehen.\n\nEqual Loudness: bei leisem Hören nimmt das Ohr weniger Bass und Höhen wahr. Nach der Kalibrierung ergänzt Ekval sie, wenn die Systemlautstärke sinkt, nach den Kurven gleicher Lautstärke aus ISO 226.\n\nClarity: ein Höhenkuhschwanz um 8,25 kHz.\n\nBass Boost, Loudness, Virtualizer und Hall sind Effekte des Herstellers. Sie erscheinen nur, wo das Gerät sie hat, und die automatische Vorverstärkung berücksichtigt sie nicht.</string>
     <string name="help_outputs_title">Ausgaben und Geräte</string>
@@ -389,4 +389,8 @@
     <string name="preset_save_new_text">Das ursprüngliche Preset bleibt unverändert.</string>
     <string name="settings_import_preset">Preset importieren</string>
     <string name="settings_import_preset_text">Fügt ein Preset aus einer Datei zu den eigenen hinzu</string>
+    <string name="settings_level_meter">Pegelanzeige</string>
+    <string name="settings_level_meter_text">Der Pegel jedes Bands über dem Equalizer. Sie braucht die Mikrofon-Berechtigung, um zu lesen, was das Gerät abspielt; nichts wird aufgenommen oder gesendet.</string>
+    <string name="permissions_microphone">Mikrofon</string>
+    <string name="permissions_microphone_detail">Nur für die Pegelanzeige, die liest, was das Gerät abspielt. Nichts wird aufgenommen.</string>
 </resources>

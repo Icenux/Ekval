@@ -274,7 +274,7 @@
     <string name="permissions_open">Open settings</string>
     <string name="permissions_battery_detail">The system does not stop the effect to save battery</string>
     <string name="permissions_nothing_else_title">Nothing else</string>
-    <string name="permissions_nothing_else_text">Ekval needs no microphone, no recording, no Bluetooth or location access and no root.</string>
+    <string name="permissions_nothing_else_text">Ekval needs no Bluetooth or location access and no root.</string>
     <string name="about_title">About Ekval</string>
     <string name="about_subtitle">Version, source code, licences, privacy</string>
     <string name="about_version">Version %1$s (build %2$d)</string>
@@ -286,7 +286,7 @@
     <string name="licences_subtitle">Libraries, font and icons in the app</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_nothing_sent_title">Nothing leaves the phone on its own</string>
-    <string name="privacy_nothing_sent_text">Without WebDAV sync, Ekval sends nothing anywhere; it does not ask for the microphone or recording. Names of Bluetooth and USB devices are kept only in the phone so that each keeps its settings; they are not in exported files or in the log.</string>
+    <string name="privacy_nothing_sent_text">Without WebDAV sync, Ekval sends nothing anywhere; it asks for the microphone only for the level meter, which reads what the device plays and records nothing. Names of Bluetooth and USB devices are kept only in the phone so that each keeps its settings; they are not in exported files or in the log.</string>
     <string name="privacy_backup_title">Android backup</string>
     <string name="privacy_backup_text">If Android backup is on, the settings of Ekval, device names included, are part of the backup in your Google account.</string>
     <string name="language_title">Language</string>
@@ -307,7 +307,7 @@
     <string name="help_rootless_title">How Ekval works without root</string>
     <string name="help_rootless_body">Ekval uses the audio effects that Android offers to every app, mainly DynamicsProcessing. Players announce their playback to the system, and Ekval attaches its effect to it. In the global mode the effect sits on the whole output instead.\n\nEkval has no audio processing of its own. What it can do is what the effects of your device can do, which is why some effects are missing on some devices and why the result can differ between manufacturers.</string>
     <string name="help_eq_title">Equalizer and preamp</string>
-    <string name="help_eq_body">The equalizer has 5, 10, 15 or 31 bands at the standard frequencies (ISO 266); each moves by up to 12 dB. Tap the value above a band to type it exactly. Mono sets both channels together; Stereo shows a separate equalizer for the left and the right channel.\n\nThe preamp works before the equalizer. Automatic lowers the level by the highest boost, so the sound does not clip. Manual moves it up to 12 dB either way. The limiter behind everything catches peaks that would still clip.\n\nThe dashed line shows what plays with the effects that change the curve (Bass Tuner, Clarity, Equal Loudness).</string>
+    <string name="help_eq_body">The equalizer has 5, 10, 15 or 31 bands at the standard frequencies (ISO 266); each moves by up to 12 dB. Tap the value above a band to type it exactly. Mono sets both channels together; Stereo shows a separate equalizer for the left and the right channel. Turn on the level meter in Settings to see the level of each band above the equalizer; it hears the mixed output, so in Stereo one meter stands for both channels.\n\nThe preamp works before the equalizer. Automatic lowers the level by the highest boost, so the sound does not clip. Manual moves it up to 12 dB either way. The limiter behind everything catches peaks that would still clip.\n\nThe dashed line shows what plays with the effects that change the curve (Bass Tuner, Clarity, Equal Loudness).</string>
     <string name="help_effects_title">Effects</string>
     <string name="help_effects_body">Compressor: evens out loud and quiet passages. The simple mode has ready settings with one strength; the advanced mode sets each of four bands.\n\nDynamic EQ: bands that cut only while their frequencies are louder than the threshold, for example harsh treble in loud passages. The platform can only cut above a threshold, not boost.\n\nBass Tuner: bass below the cutoff frequency. Natural changes only the level; Transient lets the attack of a note through and holds the rest; Sustain catches the attack and lets the decay ring.\n\nEqual Loudness: the ear hears less bass and treble at low volume. After calibration Ekval adds them back as the system volume goes down, by the equal-loudness contours of ISO 226.\n\nClarity: a treble shelf around 8.25 kHz.\n\nBass Boost, Loudness, Virtualizer and Reverb are effects of the manufacturer. They appear only where the device has them, and the automatic preamp does not count with them.</string>
     <string name="help_outputs_title">Outputs and devices</string>
@@ -392,4 +392,8 @@
     <string name="preset_save_new_text">The original preset stays as it is.</string>
     <string name="settings_import_preset">Import preset</string>
     <string name="settings_import_preset_text">Adds a preset from a file to your own</string>
+    <string name="settings_level_meter">Level meter</string>
+    <string name="settings_level_meter_text">The level of each band above the equalizer. It needs the microphone permission to read what the device plays; nothing is recorded or sent.</string>
+    <string name="permissions_microphone">Microphone</string>
+    <string name="permissions_microphone_detail">Only for the level meter, which reads what the device plays. Nothing is recorded.</string>
 </resources>

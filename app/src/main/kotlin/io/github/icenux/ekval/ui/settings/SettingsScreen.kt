@@ -1,5 +1,6 @@
 package io.github.icenux.ekval.ui.settings
 
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -44,10 +45,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.model.ThemeChoice
+import io.github.icenux.ekval.meter.canMeterLevels
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.Routes
 import io.github.icenux.ekval.ui.components.LinkRow
@@ -144,6 +147,7 @@ fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
                     onDismiss = { choosingPrecision = false }
                 )
             }
+            LevelMeterSwitch(viewModel, current.levelMeter)
             LinkRow(
                 title = stringResource(R.string.settings_import_preset),
                 subtitle = stringResource(R.string.settings_import_preset_text),
@@ -322,5 +326,34 @@ private fun ImportResultDialog(result: PresetImport, onDismiss: () -> Unit) {
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } }
+    )
+}
+
+/** The level meter's switch; turning it on asks for the microphone permission the meter needs. */
+@Composable
+private fun LevelMeterSwitch(viewModel: MainViewModel, on: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var canMeter by remember { mutableStateOf(context.canMeterLevels()) }
+    // The permission can be taken away in the system settings; look again whenever the page returns.
+    LifecycleResumeEffect(Unit) {
+        canMeter = context.canMeterLevels()
+        onPauseOrDispose {}
+    }
+    val askMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        canMeter = granted
+        if (granted) viewModel.updateSettings { it.copy(levelMeter = true) }
+    }
+    SwitchRow(
+        title = stringResource(R.string.settings_level_meter),
+        subtitle = stringResource(R.string.settings_level_meter_text),
+        checked = on && canMeter,
+        onCheckedChange = { turnOn ->
+            when {
+                !turnOn -> viewModel.updateSettings { it.copy(levelMeter = false) }
+                canMeter -> viewModel.updateSettings { it.copy(levelMeter = true) }
+                else -> askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        },
+        icon = R.drawable.ic_graphic_eq
     )
 }

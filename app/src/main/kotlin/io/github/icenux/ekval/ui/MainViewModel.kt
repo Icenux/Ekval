@@ -62,6 +62,9 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
 
     fun clearLog() = app.log.clear()
 
+    /** Adds a line to the event log, for what goes wrong outside the service. */
+    val logEvent: (String) -> Unit = app.log::add
+
     /** Writes the log to a file the user picked. */
     fun exportLog(uri: Uri, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
@@ -125,18 +128,14 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
     }
 
     /** Loads [preset] onto the current output. */
-    fun loadPreset(preset: Preset) {
-        editProfile { preset.appliedTo(it) }
-        markActive(preset.id)
-    }
+    fun loadPreset(preset: Preset) = load(preset.id) { preset.appliedTo(it) }
 
-    fun loadBuiltIn(preset: BuiltInPreset) {
-        editProfile { preset.appliedTo(it) }
-        markActive(preset.id)
-    }
+    fun loadBuiltIn(preset: BuiltInPreset) = load(preset.id) { preset.appliedTo(it) }
 
-    private fun markActive(id: String) {
+    /** Applies a preset to the current output, which remembers it as its active one. */
+    private fun load(id: String, applied: (Profile) -> Profile) {
         val device = output.value
+        editProfile(applied)
         updateSettings { it.withActivePreset(device, id) }
     }
 

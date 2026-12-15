@@ -25,7 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -49,10 +51,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.BandSet
+import io.github.icenux.ekval.meter.BandLevels
+import io.github.icenux.ekval.meter.METER_FLOOR_DB
 import io.github.icenux.ekval.ui.formatDb
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Narrower columns than this scroll sideways instead of squeezing the sliders. */
 private val minColumnWidth = 30.dp
@@ -108,13 +113,15 @@ fun BandSurface(
     onGain: (index: Int, gainDb: Double) -> Unit,
     onExact: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    withEffects: List<Double>? = null
+    withEffects: List<Double>? = null,
+    meter: (() -> BandLevels?)? = null
 ) {
     BoxWithConstraints(modifier = modifier) {
         val fitted = maxWidth / bands.count
         val columnWidth = if (fitted < minColumnWidth) minColumnWidth else fitted
         val width = columnWidth * bands.count
         Column(modifier = Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
+            if (meter != null) LevelRow(bands.count, width, meter)
             BandTexts(bands.count, columnWidth, selected, onExact) { formatGain(gains[it], locale) }
             Box(modifier = Modifier.width(width).weight(1f)) {
                 BandCanvas(gains, selected, onSelect, onGain, Modifier.fillMaxSize(), withEffects)
@@ -124,6 +131,50 @@ fun BandSurface(
         }
     }
 }
+
+/**
+ * A row of lit segments above each band: its level from [METER_FLOOR_DB] to 0 dB, with the recent
+ * peak as one segment above. It reads [levels] only while drawing, so a new level redraws just the row.
+ */
+@Composable
+private fun LevelRow(count: Int, width: Dp, levels: () -> BandLevels?) {
+    val scheme = MaterialTheme.colorScheme
+    Canvas(modifier = Modifier.width(width).height(METER_ROW)) {
+        val shown = levels()
+        val column = size.width / count
+        val inset = METER_INSET.toPx()
+        val gap = SEGMENT_GAP.toPx()
+        val bar = METER_BAR.toPx()
+        val top = (size.height - bar) / 2
+        val cell = column - 2 * inset
+        val segments = ((cell + gap) / (SEGMENT.toPx() + gap)).toInt().coerceAtLeast(1)
+        val segment = (cell - (segments - 1) * gap) / segments
+        for (band in 0 until count) {
+            val level = shown?.levelsDb?.getOrNull(band) ?: METER_FLOOR_DB
+            val peak = shown?.peaksDb?.getOrNull(band) ?: METER_FLOOR_DB
+            val lit = segmentsFor(level, segments)
+            val peakSegment = segmentsFor(peak, segments) - 1
+            for (k in 0 until segments) {
+                val topDb = METER_FLOOR_DB * (1f - (k + 1f) / segments)
+                val color = when {
+                    k >= lit && k != peakSegment -> scheme.outlineVariant.copy(alpha = UNLIT_ALPHA)
+                    topDb > HOT_DB -> scheme.error
+                    topDb > WARM_DB -> scheme.secondary
+                    else -> scheme.primary
+                }
+                drawRoundRect(
+                    color,
+                    topLeft = Offset(band * column + inset + k * (segment + gap), top),
+                    size = Size(segment, bar),
+                    cornerRadius = CornerRadius(SEGMENT_RADIUS.toPx())
+                )
+            }
+        }
+    }
+}
+
+private fun segmentsFor(db: Float, segments: Int): Int =
+    ((db - METER_FLOOR_DB) / -METER_FLOOR_DB * segments).roundToInt().coerceIn(0, segments)
 
 /** "−2,6", "+3,0", "0,0": the value above a band, without the unit the scale already gives. */
 fun formatGain(db: Double, locale: Locale): String = formatDb(db, locale).removeSuffix(" dB")
@@ -344,11 +395,12 @@ fun PreampSlider(
 
 /** The dB scale beside the surface, level with its grid lines; [title] names the channel above it. */
 @Composable
-fun GainScale(title: String?, modifier: Modifier = Modifier) {
+fun GainScale(title: String?, modifier: Modifier = Modifier, top: Dp = 0.dp) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val locale = LocalConfiguration.current.locales[0]
     Column(modifier = modifier) {
+        Spacer(Modifier.height(top))
         Text(
             title.orEmpty(),
             style = MaterialTheme.typography.labelLarge,
@@ -381,3 +433,16 @@ private const val HALO_ALPHA = 0.25f
 private const val AREA_ALPHA = 0.14f
 private const val GRID_ALPHA = 0.6f
 private val GRID_DB = listOf(12.0, 6.0, 0.0, -6.0, -12.0)
+
+/** Height of the level meter above the bands; the preamp and the scale leave the same room. */
+val METER_ROW = 24.dp
+private val METER_BAR = 12.dp
+private val METER_INSET = 8.dp
+private val SEGMENT = 6.dp
+private val SEGMENT_GAP = 2.dp
+private val SEGMENT_RADIUS = 1.5.dp
+private const val UNLIT_ALPHA = 0.5f
+
+/** Segments above these levels turn the warning colours. */
+private const val WARM_DB = -12f
+private const val HOT_DB = -3f

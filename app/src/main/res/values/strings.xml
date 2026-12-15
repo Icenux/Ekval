@@ -34,7 +34,6 @@
     <string name="eq_link_channels">Use one equalizer for both channels</string>
     <string name="attenuator_title">Preamp</string>
     <string name="attenuator_page_title">Preamp and limiter</string>
-    <string name="attenuator_mode_auto">Automatic</string>
     <string name="attenuator_auto">Automatic preamp</string>
     <string name="attenuator_auto_explained">The equalizer adds up to %1$s, so the preamp lowers the sound by %2$s to keep it from clipping.</string>
     <string name="attenuator_auto_nothing">The equalizer adds no gain, so the sound does not need lowering.</string>

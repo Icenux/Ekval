@@ -32,7 +32,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +43,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -118,7 +116,6 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
         frequencies = postEq.bands.frequencies,
         onFailure = viewModel.logEvent
     )
-    val meterTop = meterRoom(levels)
 
     fun setGain(channel: Channel, index: Int, gainDb: Double) {
         viewModel.editProfile { it.copy(postEq = it.postEq.withBandGain(channel, index, gainDb)) }
@@ -175,52 +172,45 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
                             },
                             onFlatten = { viewModel.editProfile { it.copy(postEq = it.postEq.flattened()) } }
                         )
-                        Row(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
-                            Preamp(
-                                automatic = profile.attenuator.automatic,
-                                valueDb = config.attenuationDb,
-                                locale = locale,
-                                onValue = { db ->
-                                    viewModel.editProfile { it.copy(attenuator = Attenuator(false, db)) }
-                                },
-                                onAutomatic = { on ->
-                                    viewModel.editProfile {
-                                        it.copy(
-                                            attenuator = Attenuator(automatic = on, manualDb = config.attenuationDb)
-                                        )
-                                    }
-                                },
-                                onOpen = onOpenAttenuator,
-                                top = meterTop,
-                                modifier = Modifier.width(PREAMP_WIDTH).fillMaxHeight()
-                            )
-                            VerticalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                for (channel in channels) {
-                                    ChannelRow(
-                                        postEq = postEq,
-                                        channel = channel,
-                                        effects = effects,
-                                        selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
-                                        locale = locale,
-                                        meter = if (channel == channels.first()) levels else null,
-                                        onSelect = {
-                                            selectedChannel = channel.ordinal
-                                            selected = it
-                                        },
-                                        onGain = { index, db -> setGain(channel, index, db) },
-                                        onExact = {
-                                            selectedChannel = channel.ordinal
-                                            selected = it
-                                            exactChannel = channel.ordinal
-                                            exact = it
-                                        },
-                                        modifier = Modifier.fillMaxWidth().weight(1f)
-                                    )
-                                }
-                                Spacer(Modifier.height(CHIP_ROW))
+                        Column(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
+                            for (channel in channels) {
+                                ChannelRow(
+                                    postEq = postEq,
+                                    channel = channel,
+                                    effects = effects,
+                                    selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
+                                    locale = locale,
+                                    meter = if (channel == channels.first()) levels else null,
+                                    onSelect = {
+                                        selectedChannel = channel.ordinal
+                                        selected = it
+                                    },
+                                    onGain = { index, db -> setGain(channel, index, db) },
+                                    onExact = {
+                                        selectedChannel = channel.ordinal
+                                        selected = it
+                                        exactChannel = channel.ordinal
+                                        exact = it
+                                    },
+                                    modifier = Modifier.fillMaxWidth().weight(1f)
+                                )
                             }
                         }
+                        Preamp(
+                            attenuator = profile.attenuator,
+                            valueDb = config.attenuationDb,
+                            locale = locale,
+                            onValue = { db ->
+                                viewModel.editProfile {
+                                    it.copy(attenuator = it.attenuator.copy(automatic = false, manualDb = db))
+                                }
+                            },
+                            onEnabled = { on ->
+                                viewModel.editProfile { it.copy(attenuator = it.attenuator.copy(enabled = on)) }
+                            },
+                            onOpen = onOpenAttenuator,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -330,8 +320,6 @@ private fun EqHeader(
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
-                // The picker starts past the preamp, above the bands it sets.
-                Spacer(Modifier.width(PREAMP_WIDTH))
                 PresetPicker(viewModel, modifier = Modifier.weight(1f))
                 controls()
             }
@@ -379,53 +367,55 @@ private fun FlattenButton(canFlatten: Boolean, onFlatten: () -> Unit) {
     }
 }
 
-/** The preamp: one slider around 0 dB before the EQ, set automatically unless moved. */
+/** The preamp in one row under the bands: its slider around 0 dB, its value and its switch. */
 @Composable
 private fun Preamp(
-    automatic: Boolean,
+    attenuator: Attenuator,
     valueDb: Double,
     locale: Locale,
     onValue: (Double) -> Unit,
-    onAutomatic: (Boolean) -> Unit,
+    onEnabled: (Boolean) -> Unit,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-    top: Dp = 0.dp
+    modifier: Modifier = Modifier
 ) {
     val label = stringResource(R.string.attenuator_title)
     val valueText = formatGain(valueDb, locale)
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(top))
-        Text(
-            valueText,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.height(TEXT_ROW).wrapContentHeight()
-        )
-        PreampSlider(
-            value = valueDb,
-            label = label,
-            valueText = valueText,
-            onValue = onValue,
-            modifier = Modifier.fillMaxWidth().weight(1f)
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier.height(TEXT_ROW).clickable(role = Role.Button, onClick = onOpen).wrapContentHeight()
-        )
-        Box(modifier = Modifier.height(CHIP_ROW), contentAlignment = Alignment.Center) {
-            FilterChip(
-                selected = automatic,
-                onClick = { onAutomatic(!automatic) },
-                label = { Text(stringResource(R.string.attenuator_mode_auto), maxLines = 1) }
+    BoxWithConstraints(modifier = modifier) {
+        val compact = maxWidth < COMPACT_WIDTH
+        Row(
+            modifier = Modifier.fillMaxWidth().height(TEXT_ROW),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                modifier = Modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onOpen).wrapContentHeight()
+            )
+            PreampSlider(
+                value = valueDb,
+                label = label,
+                valueText = valueText,
+                enabled = attenuator.enabled,
+                onValue = onValue,
+                modifier = Modifier.weight(1f).fillMaxHeight()
+            )
+            Text(
+                valueText,
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier.width(if (compact) 36.dp else 48.dp)
+            )
+            Switch(
+                checked = attenuator.enabled,
+                onCheckedChange = onEnabled,
+                modifier = Modifier.semantics { contentDescription = label }
             )
         }
     }
 }
-
-/** Width of the preamp column left of the bands. */
-private val PREAMP_WIDTH = 124.dp
 
 /** Below this width, a phone held upright, the header takes two rows. */
 private val COMPACT_WIDTH = 600.dp
@@ -435,9 +425,6 @@ private const val SWITCH_MS = 300
 
 /** The equalizer slides by this fraction of its height while it appears. */
 private const val SLIDE_PART = 12
-
-/** Room under the sliders for the preamp's automatic switch: its full touch height, clear of the label. */
-private val CHIP_ROW = 48.dp
 
 /** Types a band's gain exactly; accepts a comma or a point and a typographic minus. */
 @Composable

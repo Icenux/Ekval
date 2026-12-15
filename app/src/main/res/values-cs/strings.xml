@@ -33,7 +33,6 @@
     <string name="eq_link_channels">Jeden ekvalizér pro oba kanály</string>
     <string name="attenuator_title">Předzesílení</string>
     <string name="attenuator_page_title">Předzesílení a omezovač</string>
-    <string name="attenuator_mode_auto">Automaticky</string>
     <string name="attenuator_auto">Automatické předzesílení</string>
     <string name="attenuator_auto_explained">Ekvalizér zesiluje až o %1$s, proto předzesílení sníží zvuk o %2$s, aby se nezkreslil.</string>
     <string name="attenuator_auto_nothing">Ekvalizér nic nezesiluje, zvuk se proto nesnižuje.</string>

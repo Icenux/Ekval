@@ -132,10 +132,10 @@ fun composeEngineConfig(
         layout.sample(nodeCurve(profile.postEq.bandNodesFor(channel)) + effectsPost)
     }
     val peakDb = post.maxOf { channel -> channel.indices.maxOf { channel[it] + pre[it] } }
-    val attenuation = if (profile.attenuator.automatic) {
-        -peakDb.coerceAtLeast(0.0)
-    } else {
-        profile.attenuator.manualDb.coerceIn(-MAX_PREAMP_DB, MAX_PREAMP_DB)
+    val attenuation = when {
+        !profile.attenuator.enabled -> 0.0
+        profile.attenuator.automatic -> -peakDb.coerceAtLeast(0.0)
+        else -> profile.attenuator.manualDb.coerceIn(-MAX_PREAMP_DB, MAX_PREAMP_DB)
     }
     val balance = balanceDb(profile.balance)
     return EngineConfig(

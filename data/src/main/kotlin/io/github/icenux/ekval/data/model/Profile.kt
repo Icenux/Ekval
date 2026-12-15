@@ -139,9 +139,12 @@ sealed interface CorrectionSource {
 @Serializable
 data class Correction(val name: String, val source: CorrectionSource, val enabled: Boolean = true)
 
-/** Gain before the EQ. With [automatic] the app computes the reduction, otherwise [manualDb] applies. */
+/**
+ * Gain before the EQ. Off, it leaves the sound at 0 dB. On, with [automatic] the app computes the
+ * reduction, otherwise [manualDb] applies.
+ */
 @Serializable
-data class Attenuator(val automatic: Boolean = true, val manualDb: Double = 0.0)
+data class Attenuator(val automatic: Boolean = true, val manualDb: Double = 0.0, val enabled: Boolean = true)
 
 @Serializable
 data class Limiter(

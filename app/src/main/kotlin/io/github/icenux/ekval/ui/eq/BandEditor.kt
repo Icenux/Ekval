@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -134,49 +135,46 @@ fun BandSurface(
 }
 
 /**
- * A row of lit segments above each band: its level from [METER_FLOOR_DB] to 0 dB, with the recent
- * peak as one segment above. It reads [levels] only while drawing, so a new level redraws just the row.
+ * A narrow bar above each band, lit from below up to its level from [METER_FLOOR_DB] to 0 dB, green,
+ * then amber and red near the top, with the recent peak as a thin mark. It reads [levels] only while
+ * drawing, so a new level redraws just the row.
  */
 @Composable
 private fun LevelRow(count: Int, width: Dp, levels: () -> BandLevels?) {
     val scheme = MaterialTheme.colorScheme
     val colors = if (scheme.background.luminance() < HALF) DarkMeter else LightMeter
+    val unlit = scheme.outlineVariant.copy(alpha = UNLIT_ALPHA)
     Canvas(modifier = Modifier.width(width).height(METER_ROW)) {
         val shown = levels()
         val column = size.width / count
-        val inset = METER_INSET.toPx()
-        val gap = SEGMENT_GAP.toPx()
-        val bar = METER_BAR.toPx()
-        val top = (size.height - bar) / 2
-        val cell = column - 2 * inset
-        val segments = ((cell + gap) / (SEGMENT.toPx() + gap)).toInt().coerceAtLeast(1)
-        val segment = (cell - (segments - 1) * gap) / segments
+        val barWidth = minOf(METER_BAR_WIDTH.toPx(), column * METER_BAR_PART)
+        val top = METER_GAP.toPx()
+        val height = size.height - 2 * top
+        val radius = CornerRadius(METER_RADIUS.toPx())
+        fun y(db: Float) = top + height * (1f - ((db - METER_FLOOR_DB) / -METER_FLOOR_DB).coerceIn(0f, 1f))
         for (band in 0 until count) {
             val level = shown?.levelsDb?.getOrNull(band) ?: METER_FLOOR_DB
             val peak = shown?.peaksDb?.getOrNull(band) ?: METER_FLOOR_DB
-            val lit = segmentsFor(level, segments)
-            val peakSegment = segmentsFor(peak, segments) - 1
-            for (k in 0 until segments) {
-                val topDb = METER_FLOOR_DB * (1f - (k + 1f) / segments)
+            val left = band * column + (column - barWidth) / 2
+            drawRoundRect(unlit, Offset(left, top), Size(barWidth, height), radius)
+            var from = METER_FLOOR_DB
+            for ((to, color) in listOf(WARM_DB to colors.safe, HOT_DB to colors.warm, 0f to colors.hot)) {
+                if (level <= from) break
+                val upper = y(minOf(level, to))
+                drawRect(color, Offset(left, upper), Size(barWidth, y(from) - upper))
+                from = to
+            }
+            if (peak > METER_FLOOR_DB) {
                 val color = when {
-                    k >= lit && k != peakSegment -> scheme.outlineVariant.copy(alpha = UNLIT_ALPHA)
-                    topDb > HOT_DB -> colors.hot
-                    topDb > WARM_DB -> colors.warm
+                    peak > HOT_DB -> colors.hot
+                    peak > WARM_DB -> colors.warm
                     else -> colors.safe
                 }
-                drawRoundRect(
-                    color,
-                    topLeft = Offset(band * column + inset + k * (segment + gap), top),
-                    size = Size(segment, bar),
-                    cornerRadius = CornerRadius(SEGMENT_RADIUS.toPx())
-                )
+                drawRect(color, Offset(left, y(peak)), Size(barWidth, PEAK_MARK.toPx()))
             }
         }
     }
 }
-
-private fun segmentsFor(db: Float, segments: Int): Int =
-    ((db - METER_FLOOR_DB) / -METER_FLOOR_DB * segments).roundToInt().coerceIn(0, segments)
 
 /** "−2,6", "+3,0", "0,0": the value above a band, without the unit the scale already gives. */
 fun formatGain(db: Double, locale: Locale): String = formatDb(db, locale).removeSuffix(" dB")
@@ -336,63 +334,86 @@ internal fun smoothCurve(points: List<Offset>, zeroY: Float, width: Float): Path
 }
 
 /**
- * The preamp: a slider on the same ±12 dB scale as the bands, with 0 dB in the middle. The fill
- * runs from 0 dB to the thumb, so raising and lowering read the same way.
+ * The preamp: a horizontal slider on the same ±12 dB scale as the bands, with 0 dB in the middle.
+ * The fill runs from 0 dB to the thumb, so raising and lowering read the same way. Switched off, it
+ * is greyed and does not move.
  */
 @Composable
 fun PreampSlider(
     value: Double,
     label: String,
     valueText: String,
+    enabled: Boolean,
     onValue: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val change by rememberUpdatedState(onValue)
     val max = EqLimits.MAX_GAIN_DB.toFloat()
+    val active = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = DISABLED_ALPHA)
     Canvas(
         modifier = modifier
             .semantics {
                 contentDescription = label
                 stateDescription = valueText
                 progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), -max..max)
-                setProgress { target ->
-                    change(EqLimits.roundGain(target.toDouble()))
-                    true
+                if (enabled) {
+                    setProgress { target ->
+                        change(EqLimits.roundGain(target.toDouble()))
+                        true
+                    }
+                } else {
+                    disabled()
                 }
             }
-            .pointerInput(Unit) {
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                val pad = PREAMP_PAD.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
-                    change(gainAtY(down.position.y, size.height.toFloat()))
+                    change(gainAtX(down.position.x, size.width.toFloat(), pad))
                     drag(down.id) { moved ->
                         moved.consume()
-                        change(gainAtY(moved.position.y, size.height.toFloat()))
+                        change(gainAtX(moved.position.x, size.width.toFloat(), pad))
                     }
                 }
             }
     ) {
-        val x = size.width / 2
+        val y = size.height / 2
         val track = 4.dp.toPx()
-        fun y(db: Double) = yOfGain(db, size.height)
+        val pad = PREAMP_PAD.toPx()
+        fun x(db: Double) = xOfGain(db, size.width, pad)
         drawLine(
             scheme.outlineVariant,
-            Offset(x, y(EqLimits.MAX_GAIN_DB)),
-            Offset(x, y(-EqLimits.MAX_GAIN_DB)),
+            Offset(x(-EqLimits.MAX_GAIN_DB), y),
+            Offset(x(EqLimits.MAX_GAIN_DB), y),
             track,
             StrokeCap.Round
         )
         drawLine(
             scheme.outline,
-            Offset(x - ZERO_TICK.toPx(), y(0.0)),
-            Offset(x + ZERO_TICK.toPx(), y(0.0)),
+            Offset(x(0.0), y - ZERO_TICK.toPx()),
+            Offset(x(0.0), y + ZERO_TICK.toPx()),
             1.dp.toPx()
         )
-        drawLine(scheme.primary, Offset(x, y(0.0)), Offset(x, y(value)), track, StrokeCap.Round)
-        drawCircle(scheme.surfaceContainer, radius = 10.dp.toPx(), center = Offset(x, y(value)))
-        drawCircle(scheme.primary, radius = 8.dp.toPx(), center = Offset(x, y(value)))
+        drawLine(active, Offset(x(0.0), y), Offset(x(value), y), track, StrokeCap.Round)
+        drawCircle(scheme.surfaceContainer, radius = 10.dp.toPx(), center = Offset(x(value), y))
+        drawCircle(active, radius = 8.dp.toPx(), center = Offset(x(value), y))
     }
+}
+
+/** The gain at [x] along a preamp slider [width] wide with [pad] free at each end. */
+internal fun gainAtX(x: Float, width: Float, pad: Float): Double {
+    val fraction = ((x - pad) / (width - 2 * pad)).coerceIn(0f, 1f)
+    val max = EqLimits.MAX_GAIN_DB
+    return EqLimits.roundGain(-max + fraction * 2 * max)
+}
+
+/** Where [db] lies along a preamp slider, the inverse of [gainAtX]. */
+internal fun xOfGain(db: Double, width: Float, pad: Float): Float {
+    val max = EqLimits.MAX_GAIN_DB
+    return pad + ((db + max) / (2 * max)).toFloat() * (width - 2 * pad)
 }
 
 /** The dB scale beside the surface, level with its grid lines; [title] names the channel above it. */
@@ -427,6 +448,10 @@ fun GainScale(title: String?, modifier: Modifier = Modifier, top: Dp = 0.dp) {
  */
 val TEXT_ROW = 48.dp
 private val ZERO_TICK = 8.dp
+
+/** Room at each end of the preamp slider for its thumb. */
+private val PREAMP_PAD = 12.dp
+private const val DISABLED_ALPHA = 0.38f
 private const val KILO = 1000.0
 private val CURVE_WIDTH = 2.5.dp
 private const val HALF = 0.5f
@@ -437,12 +462,12 @@ private const val GRID_ALPHA = 0.6f
 private val GRID_DB = listOf(12.0, 6.0, 0.0, -6.0, -12.0)
 
 /** Height of the level meter above the bands; the preamp and the scale leave the same room. */
-val METER_ROW = 24.dp
-private val METER_BAR = 12.dp
-private val METER_INSET = 8.dp
-private val SEGMENT = 6.dp
-private val SEGMENT_GAP = 2.dp
-private val SEGMENT_RADIUS = 1.5.dp
+val METER_ROW = 40.dp
+private val METER_GAP = 4.dp
+private val METER_BAR_WIDTH = 24.dp
+private const val METER_BAR_PART = 0.4f
+private val METER_RADIUS = 2.dp
+private val PEAK_MARK = 2.dp
 private const val UNLIT_ALPHA = 0.5f
 
 /**
@@ -454,6 +479,6 @@ private class MeterColors(val safe: Color, val warm: Color, val hot: Color)
 private val LightMeter = MeterColors(Color(0xFF2E9E3E), Color(0xFFD99000), Color(0xFFD32F2F))
 private val DarkMeter = MeterColors(Color(0xFF5BD46A), Color(0xFFFFC233), Color(0xFFFF5449))
 
-/** Segments above these levels turn the warning colours. */
+/** The meter turns the warning colours above these levels. */
 private const val WARM_DB = -12f
 private const val HOT_DB = -3f

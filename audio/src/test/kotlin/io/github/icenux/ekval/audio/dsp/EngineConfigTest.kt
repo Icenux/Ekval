@@ -52,6 +52,16 @@ class EngineConfigTest {
     }
 
     @Test
+    fun switchedOffPreampLeavesZeroDecibels() {
+        val boosted = PostEq(left = listOf(EqNode(1000.0, 6.0)))
+        for (attenuator in listOf(Attenuator(enabled = false), Attenuator(false, -4.2, enabled = false))) {
+            val config = composeEngineConfig(Profile(postEq = boosted, attenuator = attenuator), spec)
+            assertEquals(0.0, config.attenuationDb, 0.0)
+            assertArrayEquals(floatArrayOf(0f, 0f), config.inputGainDb, 0f)
+        }
+    }
+
+    @Test
     fun unlinkedChannelsGetTheirOwnCurveAndShareTheHeadroom() {
         val profile = Profile(
             postEq = PostEq(linked = false, left = listOf(EqNode(1000.0, 3.0)), right = listOf(EqNode(1000.0, 8.0)))

@@ -31,7 +31,6 @@
     <string name="eq_link_channels">Ein Equalizer für beide Kanäle</string>
     <string name="attenuator_title">Vorverstärkung</string>
     <string name="attenuator_page_title">Vorverstärkung und Begrenzer</string>
-    <string name="attenuator_mode_auto">Automatisch</string>
     <string name="attenuator_auto">Automatische Vorverstärkung</string>
     <string name="attenuator_auto_explained">Der Equalizer verstärkt um bis zu %1$s, daher senkt die Vorverstärkung den Ton um %2$s ab, damit er nicht übersteuert.</string>
     <string name="attenuator_auto_nothing">Der Equalizer hebt nichts an, der Ton muss nicht abgesenkt werden.</string>

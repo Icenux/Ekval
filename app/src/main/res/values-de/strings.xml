@@ -112,6 +112,9 @@
     <string name="precision_detail">Verzögerung etwa %1$d ms · Bass-Schritt %2$d Hz</string>
     <string name="action_close">Schließen</string>
     <string name="eq_bands_flatten">Alle Bänder auf 0 dB</string>
+    <string name="eq_flatten_title">Equalizer zurücksetzen?</string>
+    <string name="eq_flatten_text">Alle Bänder dieses Ausgangs werden auf 0 dB gesetzt. Vorverstärkung und Effekte bleiben, wie sie sind.</string>
+    <string name="eq_flatten_confirm">Zurücksetzen</string>
     <string name="eq_band_slider">Band %1$s</string>
     <string name="presets_title">Presets</string>
     <string name="presets_target">Ein Preset wird in das Profil %1$s geladen.</string>

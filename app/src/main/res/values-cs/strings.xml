@@ -116,6 +116,9 @@
     <string name="precision_detail">zpoždění asi %1$d ms · krok v basech %2$d Hz</string>
     <string name="action_close">Zavřít</string>
     <string name="eq_bands_flatten">Všechna pásma na 0 dB</string>
+    <string name="eq_flatten_title">Vyrovnat ekvalizér?</string>
+    <string name="eq_flatten_text">Všechna pásma tohoto výstupu se nastaví na 0 dB. Předzesílení a efekty zůstanou, jak jsou.</string>
+    <string name="eq_flatten_confirm">Vyrovnat</string>
     <string name="eq_band_slider">Pásmo %1$s</string>
     <string name="presets_title">Presety</string>
     <string name="presets_target">Preset se načte do profilu %1$s.</string>

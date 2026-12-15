@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -264,16 +265,36 @@ private fun EqHeader(
                 ) { Text(set.count.toString()) }
             }
         }
-        // The button names the mode it switches to.
+        // The button shows the mode in use; screen readers hear what a tap switches to.
         val description = stringResource(if (linked) R.string.eq_split_channels else R.string.eq_link_channels)
         FilledTonalButton(
             onClick = { onLinked(!linked) },
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             modifier = Modifier.semantics { contentDescription = description }
         ) {
-            Text(stringResource(if (linked) R.string.eq_stereo else R.string.eq_mono))
+            Text(stringResource(if (linked) R.string.eq_mono else R.string.eq_stereo))
+            Spacer(Modifier.width(8.dp))
+            Icon(painterResource(R.drawable.ic_swap_vert), contentDescription = null, modifier = Modifier.size(18.dp))
         }
-        IconButton(onClick = onFlatten, enabled = canFlatten) {
+        var confirmFlatten by rememberSaveable { mutableStateOf(false) }
+        IconButton(onClick = { confirmFlatten = true }, enabled = canFlatten) {
             Icon(painterResource(R.drawable.ic_restart_alt), stringResource(R.string.eq_bands_flatten))
+        }
+        if (confirmFlatten) {
+            AlertDialog(
+                onDismissRequest = { confirmFlatten = false },
+                title = { Text(stringResource(R.string.eq_flatten_title)) },
+                text = { Text(stringResource(R.string.eq_flatten_text)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmFlatten = false
+                        onFlatten()
+                    }) { Text(stringResource(R.string.eq_flatten_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmFlatten = false }) { Text(stringResource(R.string.action_cancel)) }
+                }
+            )
         }
     }
 }

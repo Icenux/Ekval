@@ -100,7 +100,8 @@ private fun Shell(
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        // Every page handles the status bar itself; the bar below handles the navigation bar.
+        // The pages sit below the status bar, so that scrolled content never runs under the clock;
+        // the bar below handles the navigation bar.
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (showBar) {
@@ -121,7 +122,8 @@ private fun Shell(
         NavHost(
             navController = navController,
             startDestination = Routes.EQ_TAB,
-            modifier = Modifier.padding(padding)
+            // Consumes the status bar inset: the padding the pages add for it themselves becomes 0.
+            modifier = Modifier.padding(padding).statusBarsPadding()
         ) {
             eqTab(navController, viewModel)
             navigation(startDestination = Routes.EFFECTS, route = Routes.EFFECTS_TAB) {

@@ -32,14 +32,24 @@ data class OutputDevice(val type: OutputType, val name: String? = null, val addr
             if (type == OutputType.BLUETOOTH || type == OutputType.USB) {
                 OutputDevice(
                     type,
-                    name?.trim()?.takeIf {
-                        it.isNotEmpty()
-                    },
+                    name?.let(::displayName)?.takeIf { it.isNotEmpty() },
                     address?.trim()?.takeIf { it.isNotEmpty() }
                 )
             } else {
                 OutputDevice(type)
             }
+
+        /**
+         * The name without the markers some systems put in front of it for their own audio
+         * policy: some builds report a Bluetooth headset as "dontapplycevolume" + its name.
+         */
+        fun displayName(name: String): String {
+            val trimmed = name.trim()
+            val marker = SYSTEM_MARKERS.firstOrNull { trimmed.startsWith(it, ignoreCase = true) }
+            return marker?.let { trimmed.substring(it.length).trim() } ?: trimmed
+        }
+
+        private val SYSTEM_MARKERS = listOf("dontapplycevolume")
     }
 }
 

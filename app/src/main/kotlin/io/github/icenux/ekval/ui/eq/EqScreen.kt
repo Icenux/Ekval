@@ -14,8 +14,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -303,51 +305,77 @@ private fun EqHeader(
     onLinked: (Boolean) -> Unit,
     onFlatten: () -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // The picker starts past the preamp, above the bands it sets.
-        Spacer(Modifier.width(PREAMP_WIDTH))
-        PresetPicker(viewModel, modifier = Modifier.weight(1f))
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.width(280.dp)) {
-            BandSet.entries.forEachIndexed { index, set ->
-                SegmentedButton(
-                    selected = set == bands,
-                    onClick = { onBands(set) },
-                    shape = SegmentedButtonDefaults.itemShape(index, BandSet.entries.size),
-                    icon = {}
-                ) { Text(set.count.toString()) }
+    // A phone has no room for one row: the picker takes its own above the band controls.
+    BoxWithConstraints {
+        val compact = maxWidth < COMPACT_WIDTH
+        val controls: @Composable RowScope.() -> Unit = {
+            SingleChoiceSegmentedButtonRow(modifier = if (compact) Modifier.weight(1f) else Modifier.width(280.dp)) {
+                BandSet.entries.forEachIndexed { index, set ->
+                    SegmentedButton(
+                        selected = set == bands,
+                        onClick = { onBands(set) },
+                        shape = SegmentedButtonDefaults.itemShape(index, BandSet.entries.size),
+                        icon = {}
+                    ) { Text(set.count.toString()) }
+                }
+            }
+            ChannelModeButton(linked, onLinked)
+            FlattenButton(canFlatten, onFlatten)
+        }
+        val gap = Arrangement.spacedBy(8.dp)
+        if (compact) {
+            Column(verticalArrangement = gap) {
+                PresetPicker(viewModel, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap, content = controls)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+                // The picker starts past the preamp, above the bands it sets.
+                Spacer(Modifier.width(PREAMP_WIDTH))
+                PresetPicker(viewModel, modifier = Modifier.weight(1f))
+                controls()
             }
         }
-        // The button shows the mode in use; screen readers hear what a tap switches to.
-        val description = stringResource(if (linked) R.string.eq_split_channels else R.string.eq_link_channels)
-        FilledTonalButton(
-            onClick = { onLinked(!linked) },
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-            modifier = Modifier.semantics { contentDescription = description }
-        ) {
-            Text(stringResource(if (linked) R.string.eq_mono else R.string.eq_stereo))
-            Spacer(Modifier.width(8.dp))
-            Icon(painterResource(R.drawable.ic_swap_vert), contentDescription = null, modifier = Modifier.size(18.dp))
-        }
-        var confirmFlatten by rememberSaveable { mutableStateOf(false) }
-        IconButton(onClick = { confirmFlatten = true }, enabled = canFlatten) {
-            Icon(painterResource(R.drawable.ic_restart_alt), stringResource(R.string.eq_bands_flatten))
-        }
-        if (confirmFlatten) {
-            AlertDialog(
-                onDismissRequest = { confirmFlatten = false },
-                title = { Text(stringResource(R.string.eq_flatten_title)) },
-                text = { Text(stringResource(R.string.eq_flatten_text)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        confirmFlatten = false
-                        onFlatten()
-                    }) { Text(stringResource(R.string.eq_flatten_confirm)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmFlatten = false }) { Text(stringResource(R.string.action_cancel)) }
-                }
-            )
-        }
+    }
+}
+
+/** Shows the channel mode in use; screen readers hear what a tap switches to. */
+@Composable
+private fun ChannelModeButton(linked: Boolean, onLinked: (Boolean) -> Unit) {
+    val description = stringResource(if (linked) R.string.eq_split_channels else R.string.eq_link_channels)
+    FilledTonalButton(
+        onClick = { onLinked(!linked) },
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        modifier = Modifier.semantics { contentDescription = description }
+    ) {
+        Text(stringResource(if (linked) R.string.eq_mono else R.string.eq_stereo))
+        Spacer(Modifier.width(8.dp))
+        Icon(painterResource(R.drawable.ic_swap_vert), contentDescription = null, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Sets every band to 0 dB after asking, so that a stray tap loses nothing. */
+@Composable
+private fun FlattenButton(canFlatten: Boolean, onFlatten: () -> Unit) {
+    var confirmFlatten by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { confirmFlatten = true }, enabled = canFlatten) {
+        Icon(painterResource(R.drawable.ic_restart_alt), stringResource(R.string.eq_bands_flatten))
+    }
+    if (confirmFlatten) {
+        AlertDialog(
+            onDismissRequest = { confirmFlatten = false },
+            title = { Text(stringResource(R.string.eq_flatten_title)) },
+            text = { Text(stringResource(R.string.eq_flatten_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmFlatten = false
+                    onFlatten()
+                }) { Text(stringResource(R.string.eq_flatten_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmFlatten = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
     }
 }
 
@@ -398,6 +426,9 @@ private fun Preamp(
 
 /** Width of the preamp column left of the bands. */
 private val PREAMP_WIDTH = 124.dp
+
+/** Below this width, a phone held upright, the header takes two rows. */
+private val COMPACT_WIDTH = 600.dp
 
 /** How long the equalizer takes to appear or go when the effect is switched. */
 private const val SWITCH_MS = 300

@@ -215,12 +215,9 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
     fun setEnabled(enabled: Boolean) {
         viewModelScope.launch {
             app.settings.update { it.copy(enabled = enabled) }
-            if (enabled) EqService.start(app)
+            if (enabled) EqService.startOrSwitchOff(app)
         }
     }
-
-    /** Looks at the output again; the service follows it on its own, the app does when it comes to the front. */
-    fun refreshOutput() = app.outputs.refresh()
 
     private companion object {
         const val SETTLE_TIMEOUT_MS = 2_000L

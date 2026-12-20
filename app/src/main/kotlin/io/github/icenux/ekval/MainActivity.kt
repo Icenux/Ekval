@@ -55,12 +55,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The service only starts on its own after boot, so bring it back when the app is opened. */
+    /**
+     * The service only starts on its own after boot, so bring it back when the app is opened.
+     * While the app is visible it follows the output itself, so the header is right with the
+     * effect off too.
+     */
     override fun onStart() {
         super.onStart()
-        app.outputs.refresh()
+        app.outputs.start()
         lifecycleScope.launch {
-            if (app.settings.settings.first().enabled && !app.serviceRunning.value) EqService.start(this@MainActivity)
+            if (app.settings.settings.first().enabled && !app.serviceRunning.value) EqService.startOrSwitchOff(app)
         }
+    }
+
+    override fun onStop() {
+        app.outputs.stop()
+        super.onStop()
     }
 }

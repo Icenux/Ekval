@@ -1,8 +1,9 @@
 package io.github.icenux.ekval.log
 
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,11 +21,12 @@ class EventLog(private val file: File, private val now: () -> Long = System::cur
     private val mutableLines = MutableStateFlow(read())
     val lines: StateFlow<List<String>> = mutableLines.asStateFlow()
 
-    /** Adds one line; control characters become spaces and a long event is cut short. */
+    /** Adds one line; control characters become spaces and a long event is cut short. Any thread may call it. */
     fun add(event: String) {
         val clean = event.map { if (it.isISOControl()) ' ' else it }.joinToString("").take(MAX_EVENT_LENGTH)
-        val line = "${format.format(Date(now()))}  $clean"
         synchronized(lock) {
+            // Timed inside the lock, so the times run in the order of the lines.
+            val line = "${format.format(Instant.ofEpochMilli(now()))}  $clean"
             val updated = (mutableLines.value + line).takeLast(MAX_LINES)
             mutableLines.value = updated
             val text = updated.joinToString("\n", postfix = "\n")
@@ -47,7 +49,12 @@ class EventLog(private val file: File, private val now: () -> Long = System::cur
         runCatching { file.readLines().filter { it.isNotBlank() }.takeLast(MAX_LINES) }.getOrDefault(emptyList())
 
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "ekval-log") }
-    private val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
+
+    // Immutable, unlike SimpleDateFormat, so threads that log at once cannot garble a time.
+    private val format = DateTimeFormatter.ofPattern(
+        "yyyy-MM-dd HH:mm:ss",
+        Locale.ROOT
+    ).withZone(ZoneId.systemDefault())
 
     companion object {
         const val MAX_LINES = 500

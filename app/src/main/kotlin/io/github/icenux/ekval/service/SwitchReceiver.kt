@@ -22,11 +22,10 @@ class SwitchReceiver : BroadcastReceiver() {
                 app.settings.update { it.copy(enabled = turnOn) }
                 if (turnOn) {
                     OffNotification.cancel(app)
-                    EqService.start(app)
+                    EqService.startOrSwitchOff(app)
                 } else {
                     OffNotification.show(app)
                 }
-                EqTileService.refresh(app)
             } finally {
                 pending.finish()
             }

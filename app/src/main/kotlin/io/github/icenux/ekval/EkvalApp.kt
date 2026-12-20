@@ -1,6 +1,9 @@
 package io.github.icenux.ekval
 
 import android.app.Application
+import android.content.Context
+import android.provider.Settings
+import android.util.Log
 import io.github.icenux.ekval.audio.engine.BuiltInFactory
 import io.github.icenux.ekval.audio.engine.BuiltInKind
 import io.github.icenux.ekval.audio.engine.DynamicsProcessingEffect
@@ -8,13 +11,16 @@ import io.github.icenux.ekval.audio.engine.EffectBackend
 import io.github.icenux.ekval.audio.engine.PlatformBuiltIns
 import io.github.icenux.ekval.audio.output.OutputMonitor
 import io.github.icenux.ekval.audio.output.VolumeMonitor
+import io.github.icenux.ekval.audio.session.FileSessionStore
 import io.github.icenux.ekval.audio.session.SessionRegistry
 import io.github.icenux.ekval.data.store.SettingsStore
 import io.github.icenux.ekval.engine.EngineController
 import io.github.icenux.ekval.log.EventLog
+import io.github.icenux.ekval.service.PackageReceiver
 import io.github.icenux.ekval.sync.SyncController
 import java.io.File
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,9 +33,20 @@ import kotlinx.coroutines.launch
 
 /** Holds the parts of the app that live as long as the process. */
 class EkvalApp : Application() {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Writes what escaped a coroutine to the log, by kind only, instead of ending the process. */
+    private val unexpected = CoroutineExceptionHandler { _, e ->
+        Log.e(TAG, "unexpected error", e)
+        log.add("unexpected error: ${e.javaClass.simpleName}")
+    }
+
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + unexpected)
     val settings: SettingsStore by lazy { SettingsStore.create(this, CoroutineScope(SupervisorJob() + Dispatchers.IO)) }
-    val sessions = SessionRegistry()
+
+    /** Kept outside the backup: the session ids mean nothing after a restart or on another device. */
+    val sessions: SessionRegistry by lazy {
+        val writer = Executors.newSingleThreadExecutor { Thread(it, "ekval-sessions") }
+        SessionRegistry(FileSessionStore(File(noBackupFilesDir, "sessions"), bootMarker(), writer))
+    }
     val outputs: OutputMonitor by lazy { OutputMonitor(this) }
     val volume: VolumeMonitor by lazy { VolumeMonitor(this) }
 
@@ -48,8 +65,9 @@ class EkvalApp : Application() {
     val backend: EffectBackend by lazy {
         EffectBackend(
             DynamicsProcessingEffect.Factory,
-            CoroutineScope(SupervisorJob() + audioThread),
-            builtIns = BuiltInFactory(::PlatformBuiltIns)
+            CoroutineScope(SupervisorJob() + audioThread + unexpected),
+            builtIns = BuiltInFactory(::PlatformBuiltIns),
+            supportedBuiltIns = { builtInSupport }
         )
     }
 
@@ -77,6 +95,8 @@ class EkvalApp : Application() {
     override fun onCreate() {
         super.onCreate()
         engine.start(scope)
+        // Package broadcasts reach only receivers registered at run time, and only while the process lives.
+        registerReceiver(PackageReceiver(), PackageReceiver.filter(), Context.RECEIVER_NOT_EXPORTED)
         recordEvents()
         sync.start(scope)
     }
@@ -114,4 +134,10 @@ class EkvalApp : Application() {
     }
 }
 
-val android.content.Context.app: EkvalApp get() = applicationContext as EkvalApp
+/** Changes with every start of the device, or null where the system does not count them. */
+private fun Context.bootMarker(): String? =
+    Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }?.let { "boot $it" }
+
+private const val TAG = "EkvalApp"
+
+val Context.app: EkvalApp get() = applicationContext as EkvalApp

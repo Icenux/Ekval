@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.media.audiofx.AudioEffect
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -23,7 +22,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The quick settings tile: the main switch of the effect. Its state comes from the stored
- * settings, so it is right after a restart too.
+ * settings, so it is right after a restart too. The system lets the tile listen whenever the
+ * quick settings are open, and the tile follows the settings while it does, so changes made
+ * elsewhere need no extra refresh.
  */
 class EqTileService : TileService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -48,7 +49,7 @@ class EqTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (!isSupported()) {
+        if (!app.engineSupported) {
             openApp()
             return
         }
@@ -66,7 +67,7 @@ class EqTileService : TileService() {
 
     private fun show(enabled: Boolean) {
         val tile = qsTile ?: return
-        val supported = isSupported()
+        val supported = app.engineSupported
         tile.state = when {
             !supported -> Tile.STATE_UNAVAILABLE
             enabled -> Tile.STATE_ACTIVE
@@ -100,16 +101,6 @@ class EqTileService : TileService() {
     }
 
     companion object {
-        /** Whether the device has the effect the engine is built on. */
-        fun isSupported(): Boolean = AudioEffect.queryEffects().orEmpty().any {
-            it.type == AudioEffect.EFFECT_TYPE_DYNAMICS_PROCESSING
-        }
-
         fun component(context: Context) = ComponentName(context, EqTileService::class.java)
-
-        /** Asks the system to refresh the tile, for changes made elsewhere. */
-        fun refresh(context: Context) {
-            requestListeningState(context, component(context))
-        }
     }
 }

@@ -35,18 +35,30 @@ class EqService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val sessionReceiver = SessionReceiver()
 
+    /** False when the system refused to let the service run in the foreground. */
+    private var running = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         createChannel(this)
         val notification = notification(app.outputs.output.value, app.backend.state.value.hasFailure)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            // Android 13 has no service types that need declaring; the plain call is enough there.
-            startForeground(NOTIFICATION_ID, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                // Android 13 has no service types that need declaring; the plain call is enough there.
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            // The system restarts a stopped service in the background, where it may refuse the
+            // foreground. Without it the effects would be dropped at any moment, so stop instead.
+            refused(this, e)
+            stopSelf()
+            return
         }
+        running = true
         // Most players send the session broadcasts without naming a receiver, and those only
         // reach receivers registered at run time.
         registerReceiver(sessionReceiver, SessionReceiver.filter(), Context.RECEIVER_EXPORTED)
@@ -66,7 +78,6 @@ class EqService : Service() {
                     } else {
                         stopSelf()
                     }
-                    EqTileService.refresh(this@EqService)
                 }
         }
     }
@@ -74,6 +85,11 @@ class EqService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        if (!running) {
+            super.onDestroy()
+            return
+        }
+        running = false
         app.serviceRunning.value = false
         app.serviceStartedAt.value = null
         app.outputs.stop()
@@ -143,8 +159,30 @@ class EqService : Service() {
             context.startForegroundService(Intent(context, EqService::class.java))
             true
         } catch (e: ForegroundServiceStartNotAllowedException) {
-            Log.w(TAG, "the system refused to start the service", e)
+            context.app.log.add("service start refused: ${e.javaClass.simpleName}")
+            Log.w(TAG, "the system refused to start the service")
             false
+        }
+
+        /**
+         * Starts the service; when the system refuses, the main switch goes off and the
+         * notification for turning it on again appears, so the app and the tile show what plays.
+         */
+        suspend fun startOrSwitchOff(context: Context) {
+            if (!start(context)) switchOff(context)
+        }
+
+        private suspend fun switchOff(context: Context) {
+            val app = context.app
+            app.settings.update { it.copy(enabled = false) }
+            OffNotification.show(app)
+        }
+
+        private fun refused(service: EqService, e: Exception) {
+            val app = service.app
+            app.log.add("service start refused: ${e.javaClass.simpleName}")
+            Log.w(TAG, "the system refused the foreground")
+            app.scope.launch { switchOff(app) }
         }
     }
 }

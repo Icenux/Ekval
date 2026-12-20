@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Follows which output currently plays media. Needs no permission. */
+/**
+ * Follows which output currently plays media. Needs no permission. It listens while anyone has
+ * [start]ed it and not yet [stop]ped: the service while it runs, the app while it is visible.
+ */
 class OutputMonitor(context: Context) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -39,16 +42,28 @@ class OutputMonitor(context: Context) {
     val sampleRate: Int
         get() = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull() ?: DEFAULT_SAMPLE_RATE
 
+    private var users = 0
+
+    /** Starts listening for one more user; each call needs its own [stop]. */
+    @Synchronized
     fun start() {
-        audioManager.registerAudioDeviceCallback(deviceCallback, handler)
-        audioManager.registerAudioPlaybackCallback(playbackCallback, handler)
+        users++
+        if (users == 1) {
+            audioManager.registerAudioDeviceCallback(deviceCallback, handler)
+            audioManager.registerAudioPlaybackCallback(playbackCallback, handler)
+        }
         refresh()
     }
 
+    @Synchronized
     fun stop() {
-        audioManager.unregisterAudioDeviceCallback(deviceCallback)
-        audioManager.unregisterAudioPlaybackCallback(playbackCallback)
-        handler.removeCallbacksAndMessages(null)
+        if (users == 0) return
+        users--
+        if (users == 0) {
+            audioManager.unregisterAudioDeviceCallback(deviceCallback)
+            audioManager.unregisterAudioPlaybackCallback(playbackCallback)
+            handler.removeCallbacksAndMessages(null)
+        }
     }
 
     fun refresh() {

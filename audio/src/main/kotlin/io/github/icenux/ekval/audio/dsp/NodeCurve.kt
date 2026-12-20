@@ -22,7 +22,7 @@ fun nodeCurve(nodes: List<EqNode>): Response {
     return Response { curve.valueAt(ln(it.coerceIn(MIN_FREQUENCY_HZ, MAX_FREQUENCY_HZ))) }
 }
 
-/** AutoEq GraphicEQ: straight lines between points on a logarithmic axis, constant beyond the ends. */
+/** Straight lines between points on a logarithmic axis, constant beyond the ends. */
 fun graphicCurve(points: List<EqNode>): Response {
     val sorted = points.filter { it.frequencyHz > 0.0 }.sortedBy { it.frequencyHz }
     if (sorted.isEmpty()) return Response.Flat

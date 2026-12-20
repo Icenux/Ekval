@@ -10,8 +10,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The sample rate AutoEq designs its parametric filters for. The response is evaluated at this
- * rate whatever the device plays at, so a profile sounds the same everywhere.
+ * The sample rate the shelves and bells of the effects are designed for. The response is
+ * evaluated at this rate whatever the device plays at, so a profile sounds the same everywhere.
  */
 const val FILTER_DESIGN_RATE_HZ = 48_000.0
 

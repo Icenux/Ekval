@@ -15,18 +15,6 @@ private fun List<EqNode>.sanitized(): List<EqNode> = filter { it.frequencyHz.isF
 
 fun PostEq.sanitized(): PostEq = copy(left = left.sanitized(), right = right.sanitized())
 
-private fun Correction.sanitized(): Correction = copy(
-    source = when (source) {
-        is CorrectionSource.Graphic -> CorrectionSource.Graphic(
-            source.points.filter { it.frequencyHz.isFinite() && it.gainDb.isFinite() }
-        )
-
-        is CorrectionSource.Parametric -> CorrectionSource.Parametric(
-            source.filters.filter { it.frequencyHz.isFinite() && it.gainDb.isFinite() && it.q.isFinite() }
-        )
-    }
-)
-
 private fun Limiter.sanitized(): Limiter {
     val default = Limiter()
     return copy(
@@ -77,7 +65,6 @@ private fun Effects.sanitized(): Effects {
 
 /** This profile with every number finite and every EQ band within [PostEq.MAX_GAIN_DB]. */
 fun Profile.sanitized(): Profile = copy(
-    correction = correction?.sanitized(),
     postEq = postEq.sanitized(),
     attenuator = attenuator.copy(manualDb = attenuator.manualDb.finiteOr(0.0)),
     limiter = limiter.sanitized(),
@@ -85,7 +72,23 @@ fun Profile.sanitized(): Profile = copy(
     effects = effects.sanitized()
 )
 
-fun Preset.sanitized(): Preset = copy(profile = profile.sanitized())
+/** This preset with its profile [Profile.sanitized] and its name cut to [Preset.MAX_NAME_LENGTH]. */
+fun Preset.sanitized(): Preset = copy(name = name.take(Preset.MAX_NAME_LENGTH), profile = profile.sanitized())
+
+/**
+ * Presets of the user's own as a file brings them, reduced to what the app could have saved: each
+ * [sanitized], the first of several with the same id, none with the id of a built-in preset, and
+ * at most [Preset.MAX_OWN] of them.
+ */
+fun List<Preset>.sanitizedOwn(): List<Preset> {
+    val builtIn = BuiltInPreset.entries.mapTo(HashSet()) { it.id }
+    return asSequence()
+        .filterNot { it.id in builtIn }
+        .distinctBy { it.id }
+        .take(Preset.MAX_OWN)
+        .map { it.sanitized() }
+        .toList()
+}
 
 /** Every profile and preset of these settings, [Profile.sanitized]. */
 fun Settings.sanitized(): Settings = copy(

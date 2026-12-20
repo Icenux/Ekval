@@ -2,13 +2,9 @@ package io.github.icenux.ekval.data.store
 
 import io.github.icenux.ekval.data.model.AttachMode
 import io.github.icenux.ekval.data.model.Attenuator
-import io.github.icenux.ekval.data.model.Correction
-import io.github.icenux.ekval.data.model.CorrectionSource
 import io.github.icenux.ekval.data.model.EqNode
-import io.github.icenux.ekval.data.model.FilterType
 import io.github.icenux.ekval.data.model.Limiter
 import io.github.icenux.ekval.data.model.OutputType
-import io.github.icenux.ekval.data.model.ParametricFilter
 import io.github.icenux.ekval.data.model.PostEq
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
@@ -36,22 +32,12 @@ class SettingsStoreTest {
         enabled = true,
         profiles = mapOf(
             OutputType.BLUETOOTH to Profile(
-                correction = Correction(
-                    "Headphones A",
-                    CorrectionSource.Parametric(listOf(ParametricFilter(FilterType.LOW_SHELF, 105.0, 6.5, 0.7)))
-                ),
                 postEq = PostEq(linked = false, left = listOf(EqNode(80.0, 3.0)), right = listOf(EqNode(90.0, 2.0))),
                 attenuator = Attenuator(automatic = false, manualDb = -4.2),
                 limiter = Limiter(enabled = false, thresholdDb = -3.0),
                 balance = -0.25
             ),
-            OutputType.SPEAKER to Profile(
-                correction = Correction(
-                    "Speaker",
-                    CorrectionSource.Graphic(listOf(EqNode(20.0, -1.0))),
-                    enabled = false
-                )
-            )
+            OutputType.SPEAKER to Profile(balance = 0.5)
         ),
         presets = listOf(Preset("p1", "Evening", Profile(balance = 0.1))),
         theme = ThemeChoice.SAHARA,

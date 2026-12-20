@@ -5,6 +5,7 @@ import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.model.sanitized
+import io.github.icenux.ekval.data.model.sanitizedOwn
 import io.github.icenux.ekval.data.store.SettingsJson
 import io.github.icenux.ekval.data.store.decodeTagged
 import kotlinx.serialization.Serializable
@@ -44,7 +45,8 @@ data class SyncFile(
         fun encode(file: SyncFile): String = SettingsJson.format.encodeToString(serializer(), file)
 
         /**
-         * The file with its values brought within what the app can set ([Profile.sanitized]).
+         * The file with its values brought within what the app can set ([Profile.sanitized],
+         * [io.github.icenux.ekval.data.model.sanitizedOwn]).
          *
          * @throws io.github.icenux.ekval.data.store.NewerSchemaException when a newer app wrote it
          * @throws SerializationException when the text is not an Ekval sync file
@@ -53,7 +55,7 @@ data class SyncFile(
             SettingsJson.format.decodeFromJsonElement(serializer(), tree).let { file ->
                 file.copy(
                     profiles = file.profiles.mapValues { it.value.sanitized() },
-                    presets = file.presets.map { it.sanitized() }
+                    presets = file.presets.sanitizedOwn()
                 )
             }
         }

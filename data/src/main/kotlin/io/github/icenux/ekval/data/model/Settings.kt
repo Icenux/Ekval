@@ -92,8 +92,13 @@ data class Preset(val id: String, val name: String, val profile: Profile, val in
     fun appliedTo(current: Profile): Profile =
         if (includesEffects) profile else profile.copy(balance = current.balance, effects = current.effects)
 
-    /** Loading would replace a headphone correction that differs from the one in [current]. */
-    fun changesCorrection(current: Profile): Boolean = profile.correction != current.correction
+    companion object {
+        /** The longest name the app gives a preset; longer names from files are cut to it. */
+        const val MAX_NAME_LENGTH = 60
+
+        /** The most presets of the user's own a backup or a sync file brings in. */
+        const val MAX_OWN = 200
+    }
 }
 
 /** Everything the app remembers. */

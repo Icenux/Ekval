@@ -70,4 +70,47 @@ class SanitizedTest {
             assertTrue(it.postEq.gainsFor(Channel.LEFT).all { gain -> gain <= PostEq.MAX_GAIN_DB })
         }
     }
+
+    @Test
+    fun presetNamesAreCutToWhatTheSaveDialogAllows() {
+        val long = "x".repeat(Preset.MAX_NAME_LENGTH * 3)
+        assertEquals(Preset.MAX_NAME_LENGTH, Preset("p", long, Profile()).sanitized().name.length)
+        assertEquals("Evening", Preset("p", "Evening", Profile()).sanitized().name)
+    }
+
+    @Test
+    fun ownPresetsFromAFileAreCappedAndTheirIdsKeptApart() {
+        val first = Preset("a", "First", Profile(balance = 0.1))
+        val presets = listOf(
+            first,
+            Preset("a", "Second with the same id", Profile(balance = 0.2)),
+            Preset(BuiltInPreset.BASS.id, "Pretends to be built in", Profile()),
+            Preset("b", "y".repeat(Preset.MAX_NAME_LENGTH + 1), Profile())
+        ) + List(Preset.MAX_OWN + 50) { Preset("many-$it", "Many $it", Profile()) }
+        val kept = presets.sanitizedOwn()
+        assertEquals(Preset.MAX_OWN, kept.size)
+        assertEquals(first, kept[0])
+        assertEquals(kept.size, kept.map { it.id }.toSet().size)
+        assertTrue(kept.none { it.id == BuiltInPreset.BASS.id })
+        assertEquals(Preset.MAX_NAME_LENGTH, kept[1].name.length)
+    }
+
+    @Test
+    fun backupsAndSyncFilesApplyThePresetLimits() {
+        val presets = (
+            listOf(
+                """{"id":"a","name":"${"n".repeat(500)}","profile":{}}""",
+                """{"id":"a","name":"Again","profile":{}}""",
+                """{"id":"${BuiltInPreset.FLAT.id}","name":"Flat","profile":{}}"""
+            ) + List(Preset.MAX_OWN + 1) { """{"id":"p$it","name":"P$it","profile":{}}""" }
+            ).joinToString(",")
+        val fromBackup = BackupJson.decode("""{"kind":"ekval-backup","presets":[$presets]}""").presets
+        val fromSync = SyncFile.decode("""{"kind":"ekval-sync","presets":[$presets]}""").presets
+        for (read in listOf(fromBackup, fromSync)) {
+            assertEquals(Preset.MAX_OWN, read.size)
+            assertEquals("a", read.first().id)
+            assertEquals(Preset.MAX_NAME_LENGTH, read.first().name.length)
+            assertTrue(read.none { it.id == BuiltInPreset.FLAT.id })
+        }
+    }
 }

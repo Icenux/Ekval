@@ -3,28 +3,21 @@ package io.github.icenux.ekval.data.store
 import io.github.icenux.ekval.data.model.BandSet
 import io.github.icenux.ekval.data.model.BuiltInPreset
 import io.github.icenux.ekval.data.model.Channel
-import io.github.icenux.ekval.data.model.Correction
-import io.github.icenux.ekval.data.model.CorrectionSource
-import io.github.icenux.ekval.data.model.EqNode
 import io.github.icenux.ekval.data.model.PostEq
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
 class PresetJsonTest {
-    private val correction =
-        Correction("Model", CorrectionSource.Graphic(listOf(EqNode(20.0, 1.0), EqNode(20_000.0, -1.0))))
     private val preset = Preset(
         id = "a1",
         name = "Evening",
         profile = Profile(
-            correction = correction,
             postEq = PostEq(bands = BandSet.THIRTY_ONE).withBandGain(Channel.LEFT, 3, 4.5),
             balance = 0.3
         )
@@ -91,16 +84,13 @@ class PresetJsonTest {
         val current = Profile(balance = -0.5)
         assertEquals(0.3, preset.appliedTo(current).balance, 0.0)
         assertEquals(-0.5, preset.copy(includesEffects = false).appliedTo(current).balance, 0.0)
-        assertTrue(preset.changesCorrection(current))
-        assertFalse(preset.changesCorrection(current.copy(correction = correction)))
     }
 
     @Test
     fun builtInPresetsChangeOnlyThePostEq() {
-        val current = Profile(correction = correction, balance = 0.4)
+        val current = Profile(balance = 0.4)
         for (builtIn in BuiltInPreset.entries) {
             val applied = builtIn.appliedTo(current)
-            assertEquals(correction, applied.correction)
             assertEquals(0.4, applied.balance, 0.0)
             assertEquals(BandSet.TEN.count, applied.postEq.gainsFor(Channel.LEFT).size)
         }

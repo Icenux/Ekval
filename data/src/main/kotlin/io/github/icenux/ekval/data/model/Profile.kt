@@ -108,7 +108,7 @@ enum class BandSet(val frequencies: List<Double>) {
 
 enum class Channel { LEFT, RIGHT }
 
-/** Filter types used by AutoEq ParametricEQ files. */
+/** The shapes of a parametric filter, named as in AutoEq ParametricEQ files. */
 @Serializable
 enum class FilterType {
     @SerialName("PK")
@@ -123,24 +123,6 @@ enum class FilterType {
 
 @Serializable
 data class ParametricFilter(val type: FilterType, val frequencyHz: Double, val gainDb: Double, val q: Double)
-
-/** Where a headphone correction comes from; kept in its original form so it can be resampled. */
-@Serializable
-sealed interface CorrectionSource {
-    /** AutoEq GraphicEQ: points joined by straight lines on a logarithmic frequency axis. */
-    @Serializable
-    @SerialName("graphic")
-    data class Graphic(val points: List<EqNode>) : CorrectionSource
-
-    /** AutoEq ParametricEQ: a cascade of filters. The file's preamp is not kept. */
-    @Serializable
-    @SerialName("parametric")
-    data class Parametric(val filters: List<ParametricFilter>) : CorrectionSource
-}
-
-/** Headphone correction (pre-EQ). */
-@Serializable
-data class Correction(val name: String, val source: CorrectionSource, val enabled: Boolean = true)
 
 /**
  * Gain before the EQ. Off, it leaves the sound at 0 dB. On, with [automatic] the app computes the
@@ -160,7 +142,6 @@ data class Limiter(
 /** Everything that shapes the sound of one output type. */
 @Serializable
 data class Profile(
-    val correction: Correction? = null,
     val postEq: PostEq = PostEq(),
     val attenuator: Attenuator = Attenuator(),
     val limiter: Limiter = Limiter(),

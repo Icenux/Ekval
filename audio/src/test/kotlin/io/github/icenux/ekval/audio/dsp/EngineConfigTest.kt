@@ -1,8 +1,6 @@
 package io.github.icenux.ekval.audio.dsp
 
 import io.github.icenux.ekval.data.model.Attenuator
-import io.github.icenux.ekval.data.model.Correction
-import io.github.icenux.ekval.data.model.CorrectionSource
 import io.github.icenux.ekval.data.model.EqNode
 import io.github.icenux.ekval.data.model.Limiter
 import io.github.icenux.ekval.data.model.PostEq
@@ -108,14 +106,6 @@ class EngineConfigTest {
         assertEquals(-6.0, preamp(-6.0), 0.0)
         assertEquals(12.0, preamp(20.0), 0.0)
         assertEquals(-12.0, preamp(-30.0), 0.0)
-    }
-
-    @Test
-    fun aStoredHeadphoneCorrectionIsIgnored() {
-        val source = CorrectionSource.Graphic(listOf(EqNode(20.0, 5.0), EqNode(20_000.0, 5.0)))
-        val config = composeEngineConfig(Profile(correction = Correction("x", source)), spec)
-        config.preEqDb.forEach { channel -> channel.forEach { assertEquals(0f, it, 0f) } }
-        assertEquals(0.0, config.attenuationDb, 0.0)
     }
 
     @Test

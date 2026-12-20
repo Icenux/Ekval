@@ -5,6 +5,7 @@ import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.model.sanitized
+import io.github.icenux.ekval.data.model.sanitizedOwn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
@@ -42,7 +43,7 @@ object BackupJson {
 
     /**
      * Reads a backup written by this or an older version of the app, with its values brought
-     * within what the app can set ([sanitized]).
+     * within what the app can set ([sanitized], [sanitizedOwn]).
      *
      * @throws NewerSchemaException when the file comes from a newer version
      * @throws SerializationException when the text is not an Ekval backup
@@ -51,7 +52,7 @@ object BackupJson {
         SettingsJson.format.decodeFromJsonElement(BackupFile.serializer(), tree).let { backup ->
             backup.copy(
                 profiles = backup.profiles.mapValues { it.value.sanitized() },
-                presets = backup.presets.map { it.sanitized() }
+                presets = backup.presets.sanitizedOwn()
             )
         }
     }

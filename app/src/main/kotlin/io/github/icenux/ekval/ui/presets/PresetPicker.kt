@@ -51,9 +51,9 @@ import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.BuiltInPreset
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
+import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.SwitchRow
-import io.github.icenux.ekval.ui.eq.outputTitle
 
 val BuiltInPreset.labelRes: Int
     get() = when (this) {
@@ -174,7 +174,12 @@ fun PresetPicker(viewModel: MainViewModel, modifier: Modifier = Modifier) {
     if (saving) {
         SaveDialog(
             overwritable = own,
-            suggestedName = stringResource(R.string.preset_default_name, outputTitle(output), presets.size + 1),
+            // The type, never the device's own name: presets leave the phone in exports, backups and the sync.
+            suggestedName = stringResource(
+                R.string.preset_default_name,
+                stringResource(output.type.labelRes),
+                presets.size + 1
+            ),
             onNew = { newName, effects ->
                 viewModel.savePreset(newName, effects)
                 saving = false

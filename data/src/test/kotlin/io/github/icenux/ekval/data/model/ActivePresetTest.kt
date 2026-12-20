@@ -30,4 +30,16 @@ class ActivePresetTest {
         assertNull(settings.activePresetFor(speaker))
         assertNull(settings.activePresetFor(headphones))
     }
+
+    @Test
+    fun forgettingADeviceForgetsItsPresetToo() {
+        val settings = Settings(presets = listOf(evening))
+            .withProfile(headphones, Profile(balance = 0.2))
+            .withActivePreset(headphones, evening.id)
+            .withActivePreset(speaker, evening.id)
+            .withoutDevice(headphones.storeKey)
+        assertEquals(emptyMap<String, DeviceProfile>(), settings.devices)
+        assertNull(settings.activePresetFor(headphones))
+        assertEquals(evening.id, settings.activePresetFor(speaker))
+    }
 }

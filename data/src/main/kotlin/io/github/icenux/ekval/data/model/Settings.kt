@@ -136,6 +136,9 @@ data class Settings(
         activePresets = activePresets.filterValues { it != id }
     )
 
+    /** Forgets the remembered device [key] together with the preset last active on it. */
+    fun withoutDevice(key: String): Settings = copy(devices = devices - key, activePresets = activePresets - key)
+
     /** The profile of [output]; an output that was never set up plays without effect. */
     fun profileFor(output: OutputType): Profile = profiles[output] ?: Profile()
 

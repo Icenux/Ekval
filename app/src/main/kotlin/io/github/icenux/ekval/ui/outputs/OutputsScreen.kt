@@ -115,7 +115,7 @@ fun OutputsScreen(viewModel: MainViewModel, onOpenEq: () -> Unit) {
             text = { Text(stringResource(R.string.outputs_forget_text)) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.updateSettings { it.copy(devices = it.devices - key) }
+                    viewModel.updateSettings { it.withoutDevice(key) }
                     forgetting = null
                 }) { Text(stringResource(R.string.outputs_forget)) }
             },

@@ -2,7 +2,7 @@ Ekval ist ein systemweiter Equalizer für Android, der ohne Root auf den Audioef
 
 <b>Equalizer</b>
 <ul>
-<li>Pre-EQ zur Kopfhörerkorrektur und ein grafischer Post-EQ mit 5, 10, 15 oder 31 Bändern</li>
+<li>Grafischer Equalizer mit 5, 10, 15 oder 31 Bändern</li>
 <li>Auf Wunsch getrennt für linken und rechten Kanal</li>
 <li>Vorverstärkung mit automatischem Headroom, Limiter und Balance</li>
 </ul>
@@ -16,7 +16,7 @@ Ekval ist ein systemweiter Equalizer für Android, der ohne Root auf den Audioef
 
 <b>Im Alltag</b>
 <ul>
-<li>Ein Profil pro Ausgabe (Lautsprecher, Kabel, USB, Bluetooth), das von selbst wechselt</li>
+<li>Eigene Einstellungen für den Lautsprecher, Kabelkopfhörer und jedes Bluetooth- und USB-Gerät, mit selbsttätigem Wechsel</li>
 <li>Presets, Import und Export</li>
 <li>Sicherung in eine Datei und optionale Synchronisierung über WebDAV mit deinem eigenen Server</li>
 <li>Schnelleinstellungs-Kachel, Start nach dem Booten, eingebaute Hilfe</li>

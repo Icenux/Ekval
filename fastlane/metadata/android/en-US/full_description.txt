@@ -2,7 +2,7 @@ Ekval is a system-wide equalizer for Android that works without root, on top of 
 
 <b>Equalizer</b>
 <ul>
-<li>Pre-EQ for headphone correction and a graphic post-EQ with 5, 10, 15 or 31 bands</li>
+<li>Graphic equalizer with 5, 10, 15 or 31 bands</li>
 <li>Separate left and right channel if you want</li>
 <li>Preamp with automatic headroom, limiter and balance</li>
 </ul>
@@ -16,7 +16,7 @@ Ekval is a system-wide equalizer for Android that works without root, on top of 
 
 <b>Everyday use</b>
 <ul>
-<li>A profile per output (speaker, wired, USB, Bluetooth) that switches by itself</li>
+<li>Own settings for the speaker, wired headphones and each Bluetooth and USB device, switching by itself</li>
 <li>Presets, import and export</li>
 <li>Backup to a file and optional sync over WebDAV with your own server</li>
 <li>Quick settings tile, start after boot, built-in help</li>

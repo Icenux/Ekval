@@ -11,11 +11,12 @@ version and date; the release workflow takes the notes of the tagged version fro
 
 - System-wide equalizer without root on top of Android's `DynamicsProcessing` effect, attached to
   the audio sessions music apps announce or to the global output.
-- Pre-EQ for headphone correction and a graphic post-EQ with 5, 10, 15 or 31 ISO bands, optionally
-  separate for the left and right channel; preamp with automatic headroom and its own switch in a
-  row under the bands, limiter and balance.
-- A profile per output type (speaker, wired, USB, Bluetooth) that switches automatically, with
-  settings remembered for each Bluetooth and USB device in the phone only.
+- A graphic equalizer with 5, 10, 15 or 31 ISO bands, optionally separate for the left and right
+  channel; preamp from −12 to +12 dB with automatic headroom and its own switch in a row under the
+  bands, limiter and balance.
+- Profiles for the speaker and wired headphones and for each Bluetooth and USB device on its own,
+  switching automatically; device names stay in the phone and are not in exported files, WebDAV or
+  the log.
 - Effects: compressor (simple presets and advanced per band), dynamic EQ, Bass Tuner, Clarity,
   Equal Loudness after ISO 226:2003 with calibration, and Android's Bass Boost, Loudness,
   Virtualizer and Reverb where the device has them.

@@ -21,5 +21,5 @@ are in scope include, for example:
 
 - another app on the device being able to change Ekval's settings or turn its effect on or off,
 - WebDAV sign-in details stored unencrypted, written to logs or sent anywhere other than the server the user entered,
-- an imported preset, backup or correction file that makes the app crash or run code,
+- an imported preset or backup file that makes the app crash or run code,
 - data leaving the device without the user asking for it.

@@ -2,15 +2,18 @@
 
 System-wide equalizer for Android, in the spirit of Wavelet, free and open source. It works **without root**, on top of the audio effects the Android platform provides.
 
-> **Status:** in development, there is no release yet. See the [milestones](https://github.com/Icenux/Ekval/milestones) and the [UI mockups](docs/design).
+> **Status:** in development, there is no release yet. See the [milestones](https://github.com/Icenux/Ekval/milestones) and the [screenshots](screenshots) of the app.
 
 ## Features
 
-- EQ with two stages: **pre-EQ** for headphone correction, **post-EQ** (graphic, 5 to 31 bands) for your own sound; optional separate left/right EQ; presets.
-- Compressor (simple and advanced), dynamic EQ, limiter, attenuator with automatic headroom, balance.
-- Bass Tuner, Bass Boost, Loudness, Clarity, Equal Loudness with calibration, reverb and virtualizer where the device supports them.
-- A profile per output type (speaker, wired, USB, Bluetooth) that switches automatically.
-- Backup to a file, Android Auto Backup and optional WebDAV sync.
+- Graphic equalizer with 5, 10, 15 or 31 ISO bands, optionally separate for the left and right channel; built-in and own presets, with import and export as files.
+- Preamp from −12 to +12 dB with automatic headroom and its own switch, limiter, balance.
+- Compressor (simple presets and advanced per band), dynamic EQ.
+- Bass Tuner, Clarity, Equal Loudness (ISO 226:2003) with calibration; Android's Bass Boost, Loudness, Virtualizer and Reverb where the device has them.
+- A profile for the speaker and for wired headphones, and one for each Bluetooth and USB device, that switches automatically.
+- Optional level meter above the equalizer, off by default.
+- Backup to a file, a switch for Android backup and optional WebDAV sync.
+- Quick settings tile, start after boot, device compatibility, permissions and log pages.
 - Four themes (Light, AMOLED, Sahara, Aqua), Czech, English and German, built-in help.
 
 ## What it will not do
@@ -29,12 +32,12 @@ After the first start, turn the EQ on. Android asks once for permission to show 
 
 ## Development
 
-Requirements: JDK 17 or 21 and the Android SDK (platform 37). Open the project in Android Studio or use Gradle directly:
+Requirements: JDK 17 or 21 and the Android SDK (platform 37.1). Open the project in Android Studio or use Gradle directly:
 
 ```sh
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew lint testDebugUnitTest ktlintCheck detekt
-./gradlew connectedDebugAndroidTest   # instrumented tests, needs a device or emulator
+./gradlew connectedDebugAndroidTest   # instrumented tests of the audio module, need a device
 ```
 
 The same checks run in CI on every pull request. Modules:

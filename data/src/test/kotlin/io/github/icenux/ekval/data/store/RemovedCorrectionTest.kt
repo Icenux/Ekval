@@ -66,9 +66,9 @@ class RemovedCorrectionTest {
              "profiles": {"BLUETOOTH": $profile, "SPEAKER": $otherProfile}, "presets": [$preset]}
             """.trimIndent()
         )
-        assertProfile(3.0, 0.2, backup.profiles.getValue(OutputType.BLUETOOTH))
+        assertProfile(3.0, 0.2, backup.profiles!!.getValue(OutputType.BLUETOOTH))
         assertEquals(-0.4, backup.profiles.getValue(OutputType.SPEAKER).balance, 0.0)
-        assertProfile(3.0, 0.2, backup.presets.single().profile)
+        assertProfile(3.0, 0.2, backup.presets!!.single().profile)
     }
 
     @Test

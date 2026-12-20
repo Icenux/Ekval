@@ -90,9 +90,24 @@ fun List<Preset>.sanitizedOwn(): List<Preset> {
         .toList()
 }
 
+/**
+ * Device profiles as a file brings them: only Bluetooth and USB, each name trimmed and cut to
+ * [DeviceProfile.MAX_NAME_LENGTH], none without a name, the first of several with the same type
+ * and name, at most [DeviceProfile.MAX_FROM_FILE] of them, each profile [Profile.sanitized].
+ */
+fun List<DeviceProfile>.sanitizedFromFile(): List<DeviceProfile> = asSequence()
+    .filter { it.type == OutputType.BLUETOOTH || it.type == OutputType.USB }
+    .map { it.copy(name = it.name.trim().take(DeviceProfile.MAX_NAME_LENGTH).trim()) }
+    .filter { it.name.isNotEmpty() }
+    .distinctBy { it.nameKey }
+    .take(DeviceProfile.MAX_FROM_FILE)
+    .map { it.copy(profile = it.profile.sanitized()) }
+    .toList()
+
 /** Every profile and preset of these settings, [Profile.sanitized]. */
 fun Settings.sanitized(): Settings = copy(
     profiles = profiles.mapValues { it.value.sanitized() },
     devices = devices.mapValues { it.value.copy(profile = it.value.profile.sanitized()) },
-    presets = presets.map { it.sanitized() }
+    presets = presets.map { it.sanitized() },
+    waitingDevices = waitingDevices.mapValues { it.value.copy(profile = it.value.profile.sanitized()) }
 )

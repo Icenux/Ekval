@@ -18,6 +18,7 @@ import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Resolution
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.store.BackupFile
+import io.github.icenux.ekval.data.store.BackupParts
 import io.github.icenux.ekval.service.EqService
 import io.github.icenux.ekval.sync.LocalNetwork
 import io.github.icenux.ekval.sync.SyncAccount
@@ -183,11 +184,11 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
         viewModelScope.launch { app.sync.runNow() }
     }
 
-    /** Writes the backup of all profiles and presets to [uri]. */
-    fun exportBackup(uri: Uri, onDone: (Boolean) -> Unit) {
+    /** Writes the [parts] of the settings the user chose to [uri]. */
+    fun exportBackup(uri: Uri, parts: BackupParts, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val current = app.settings.settings.first()
-            onDone(withContext(Dispatchers.IO) { writeBackupFile(app.contentResolver, uri, current) })
+            onDone(withContext(Dispatchers.IO) { writeBackupFile(app.contentResolver, uri, current, parts) })
         }
     }
 

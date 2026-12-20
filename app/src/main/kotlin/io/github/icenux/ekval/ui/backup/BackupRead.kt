@@ -5,6 +5,7 @@ import android.net.Uri
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.store.BackupFile
 import io.github.icenux.ekval.data.store.BackupJson
+import io.github.icenux.ekval.data.store.BackupParts
 import io.github.icenux.ekval.data.store.NewerSchemaException
 import java.io.IOException
 import kotlinx.serialization.SerializationException
@@ -36,10 +37,10 @@ fun readBackupFile(resolver: ContentResolver, uri: Uri): BackupRead = try {
     BackupRead.Invalid
 }
 
-/** Writes the backup of [settings] to [uri]; false when the file could not be written. */
-fun writeBackupFile(resolver: ContentResolver, uri: Uri, settings: Settings): Boolean = try {
+/** Writes the [parts] of [settings] to [uri]; false when the file could not be written. */
+fun writeBackupFile(resolver: ContentResolver, uri: Uri, settings: Settings, parts: BackupParts): Boolean = try {
     val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("no stream")
-    stream.use { it.write(BackupJson.encode(settings).encodeToByteArray()) }
+    stream.use { it.write(BackupJson.encode(settings, parts).encodeToByteArray()) }
     true
 } catch (ignored: IOException) {
     false

@@ -55,7 +55,22 @@ data class OutputDevice(val type: OutputType, val name: String? = null, val addr
 
 /** The profile of one remembered device, with what is needed to show it. */
 @Serializable
-data class DeviceProfile(val type: OutputType, val name: String, val profile: Profile)
+data class DeviceProfile(val type: OutputType, val name: String, val profile: Profile) {
+    /** Identifies a device by its type and name alone, as a backup file knows it; see [Settings.waitingDevices]. */
+    val nameKey: String
+        get() = nameKey(type, name)
+
+    companion object {
+        /** The longest device name read from a file; Bluetooth names are at most 248 bytes. */
+        const val MAX_NAME_LENGTH = 248
+
+        /** The most device profiles a backup brings in. */
+        const val MAX_FROM_FILE = 100
+
+        /** Never equal to an [OutputDevice.key], which separates its parts with "|". */
+        fun nameKey(type: OutputType, name: String): String = "${type.name}:$name"
+    }
+}
 
 @Serializable
 enum class ThemeChoice { SYSTEM, LIGHT, AMOLED, SAHARA, AQUA }
@@ -127,7 +142,13 @@ data class Settings(
     /** When a profile or preset was deleted, so that a sync does not bring it back. */
     val removed: Map<String, Long> = emptyMap(),
     /** The preset last loaded or saved on each output, by [OutputDevice.storeKey]; kept on this device only. */
-    val activePresets: Map<String, String> = emptyMap()
+    val activePresets: Map<String, String> = emptyMap(),
+    /**
+     * Device profiles from a restored backup for devices this phone has not remembered yet, by
+     * [DeviceProfile.nameKey]. The first device of that type and name that plays starts with it
+     * and keeps it as its own ([adoptingWaiting]). Kept on this device only.
+     */
+    val waitingDevices: Map<String, DeviceProfile> = emptyMap()
 ) {
     /** The id of the preset last loaded or saved on [device], if any. */
     fun activePresetFor(device: OutputDevice): String? = activePresets[device.storeKey]
@@ -141,25 +162,88 @@ data class Settings(
         activePresets = activePresets.filterValues { it != id }
     )
 
-    /** Forgets the remembered device [key] together with the preset last active on it. */
-    fun withoutDevice(key: String): Settings = copy(devices = devices - key, activePresets = activePresets - key)
+    /**
+     * Forgets the remembered device [key] together with the preset last active on it and a profile
+     * from a backup that waits for a device of the same name; [key] may also name such a waiting profile.
+     */
+    fun withoutDevice(key: String): Settings = copy(
+        devices = devices - key,
+        activePresets = activePresets - key,
+        waitingDevices = waitingDevices - key - setOfNotNull(devices[key]?.nameKey)
+    )
+
+    /**
+     * Remembered devices known by their real name, one per type and name, and the profiles that wait
+     * for a device: what a backup file can hold about devices. Never an address.
+     */
+    fun namedDevices(): List<DeviceProfile> {
+        val remembered = devices.toSortedMap().filter { (key, device) -> isNamed(key, device) }.values
+        return (remembered + waitingDevices.toSortedMap().values).distinctBy { it.nameKey }
+    }
+
+    /**
+     * Gives [restored] device profiles to the remembered devices of the same type and name; those
+     * that match none wait in [waitingDevices] for the first such device to play.
+     */
+    fun withRestoredDevices(restored: List<DeviceProfile>): Settings {
+        val devices = devices.toMutableMap()
+        val waiting = waitingDevices.toMutableMap()
+        for (entry in restored) {
+            val matching = devices.filter { (key, device) -> isNamed(key, device) && device.nameKey == entry.nameKey }
+            if (matching.isEmpty()) {
+                waiting[entry.nameKey] = entry
+            } else {
+                matching.forEach { (key, device) -> devices[key] = device.copy(profile = entry.profile) }
+                waiting.remove(entry.nameKey)
+            }
+        }
+        return copy(devices = devices, waitingDevices = waiting)
+    }
+
+    /** The profile from a backup that waits for [device], when the device is not remembered yet. */
+    fun waitingFor(device: OutputDevice): DeviceProfile? {
+        val key = device.key ?: return null
+        val name = device.name ?: return null
+        return if (key in devices) null else waitingDevices[DeviceProfile.nameKey(device.type, name)]
+    }
+
+    /** Remembers [device] with the profile that waited for it; unchanged when none waits. */
+    fun adoptingWaiting(device: OutputDevice): Settings {
+        val waiting = waitingFor(device) ?: return this
+        val key = device.key ?: return this
+        return copy(devices = devices + (key to waiting), waitingDevices = waitingDevices - waiting.nameKey)
+    }
 
     /** The profile of [output]; an output that was never set up plays without effect. */
     fun profileFor(output: OutputType): Profile = profiles[output] ?: Profile()
 
     fun withProfile(output: OutputType, profile: Profile): Settings = copy(profiles = profiles + (output to profile))
 
-    /** The remembered profile of [device], else the one of its output type. */
-    fun profileFor(device: OutputDevice): Profile = device.key?.let { devices[it]?.profile } ?: profileFor(device.type)
+    /** The remembered profile of [device], else one a backup keeps waiting for it, else its output type's. */
+    fun profileFor(device: OutputDevice): Profile =
+        device.key?.let { devices[it]?.profile } ?: waitingFor(device)?.profile ?: profileFor(device.type)
 
     /** Stores [profile] for [device] itself when it can be told apart, else for its output type. */
     fun withProfile(device: OutputDevice, profile: Profile): Settings {
         val key = device.key ?: return withProfile(device.type, profile)
         val name = device.name ?: device.address.orEmpty()
-        return copy(devices = devices + (key to DeviceProfile(device.type, name, profile)))
+        val waiting = waitingFor(device)?.nameKey
+        return copy(
+            devices = devices + (key to DeviceProfile(device.type, name, profile)),
+            waitingDevices = if (waiting == null) waitingDevices else waitingDevices - waiting
+        )
     }
 
     companion object {
         const val CURRENT_SCHEMA = 1
+
+        /**
+         * A remembered Bluetooth or USB device whose name the system reported; without one the
+         * app shows its address in place of the name, which must never leave the phone.
+         */
+        private fun isNamed(key: String, device: DeviceProfile): Boolean =
+            (device.type == OutputType.BLUETOOTH || device.type == OutputType.USB) &&
+                device.name.isNotEmpty() &&
+                key.startsWith("${device.type.name}|${device.name}|")
     }
 }

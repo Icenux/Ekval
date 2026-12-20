@@ -156,6 +156,7 @@
     <string name="outputs_forget_title">Forget %1$s?</string>
     <string name="outputs_forget_text">Next time the device plays with the settings of its output type.</string>
     <string name="outputs_for_new_devices">For new devices · %1$s</string>
+    <string name="outputs_waiting">From a backup, until it first plays · %1$s</string>
     <string name="effect_switch">Turn %1$s on or off</string>
     <string name="effects_group_dynamics">Dynamics</string>
     <string name="effects_group_bass">Bass and loudness</string>
@@ -285,7 +286,7 @@
     <string name="licences_subtitle">Libraries, font and icons in the app</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_nothing_sent_title">Nothing leaves the phone on its own</string>
-    <string name="privacy_nothing_sent_text">Without WebDAV sync, Ekval sends nothing anywhere; it asks for the microphone only for the level meter, which reads what the device plays and records nothing. Names of Bluetooth and USB devices are kept only in the phone so that each keeps its settings; they are not in exported files or in the log.</string>
+    <string name="privacy_nothing_sent_text">Without WebDAV sync, Ekval sends nothing anywhere; it asks for the microphone only for the level meter, which reads what the device plays and records nothing. Names of Bluetooth and USB devices are kept in the phone so that each keeps its settings. A backup file holds them only when you include remembered devices; WebDAV sync and the log never contain them.</string>
     <string name="privacy_backup_title">Android backup</string>
     <string name="privacy_backup_text">If Android backup is on, the settings of Ekval, device names included, are part of the backup in your Google account.</string>
     <string name="language_title">Language</string>
@@ -310,7 +311,7 @@
     <string name="help_effects_title">Effects</string>
     <string name="help_effects_body">Compressor: evens out loud and quiet passages. The simple mode has ready settings with one strength; the advanced mode sets each of four bands.\n\nDynamic EQ: bands that cut only while their frequencies are louder than the threshold, for example harsh treble in loud passages. The platform can only cut above a threshold, not boost.\n\nBass Tuner: bass below the cutoff frequency. Natural changes only the level; Transient lets the attack of a note through and holds the rest; Sustain catches the attack and lets the decay ring.\n\nEqual Loudness: the ear hears less bass and treble at low volume. After calibration Ekval adds them back as the system volume goes down, by the equal-loudness contours of ISO 226.\n\nClarity: a treble shelf around 8.25 kHz.\n\nBass Boost, Loudness, Virtualizer and Reverb are effects of the manufacturer. They appear only where the device has them, and the automatic preamp does not count with them.</string>
     <string name="help_outputs_title">Outputs and devices</string>
-    <string name="help_outputs_body">Ekval keeps settings for the speaker, for wired headphones, for USB and for Bluetooth. Bluetooth and USB devices are also remembered one by one: each pair of headphones keeps its own sound. A device that has not been set up yet starts from the settings of its type.\n\nThe Outputs tab lists the types and the remembered devices. Forget removes a device; next time it plays with the settings of its type.</string>
+    <string name="help_outputs_body">Ekval keeps settings for the speaker, for wired headphones, for USB and for Bluetooth. Bluetooth and USB devices are also remembered one by one: each pair of headphones keeps its own sound. A device that has not been set up yet starts from the settings of its type.\n\nThe Outputs tab lists the types and the remembered devices, and devices with a profile from a backup until they first play. Forget removes a device; next time it plays with the settings of its type.</string>
     <string name="help_presets_title">Presets</string>
     <string name="help_presets_body">A preset is a saved copy of the settings of an output. The menu at the top of the equalizer lists them; once the sound changes, the name turns italic with a star, and loading a preset then asks first. The plus button next to the menu saves: over your own preset in use, or as a new one. The three dots beside your own presets rename, share or delete them; Settings imports files from others. With Include effects the preset also carries the balance and the effects; without it, loading changes only the equalizer and the preamp.\n\nThe built-in presets set only the equalizer; Night also turns on the night mode of the compressor.</string>
     <string name="help_trouble_title">When the effect is not heard</string>
@@ -328,26 +329,41 @@
     <string name="backup_subtitle">To a file and Android\'s backup</string>
     <string name="backup_file">File</string>
     <string name="backup_export">Save a backup</string>
-    <string name="backup_export_subtitle">Profiles of all outputs and the presets, in one file</string>
+    <string name="backup_export_subtitle">Profiles of the outputs, remembered devices and presets, as you choose</string>
     <string name="backup_restore">Restore from a backup</string>
-    <string name="backup_restore_subtitle">Profiles and presets from the file replace the same ones here</string>
+    <string name="backup_restore_subtitle">Parts in the file replace the same ones here; the other parts stay</string>
     <string name="backup_exported">Backup saved</string>
-    <string name="backup_exported_text">The file holds the profiles of all outputs and the presets, nothing about your devices.</string>
+    <string name="backup_exported_text">The file holds the parts you chose.</string>
     <string name="backup_export_failed">The backup could not be saved</string>
     <string name="backup_export_failed_text">The chosen place did not accept the file.</string>
     <string name="backup_restore_failed">The backup could not be restored</string>
     <string name="backup_restored">Backup restored</string>
-    <string name="backup_restored_text">The profiles and presets from the file are set.</string>
+    <string name="backup_restored_text">What the file holds is set.</string>
     <string name="backup_import_invalid">This is not an Ekval backup, or the file is damaged.</string>
     <string name="backup_restore_confirm_title">Restore the backup?</string>
-    <string name="backup_restore_confirm_text">The backup has %1$s and %2$s. They replace the same ones here; the others stay.</string>
+    <string name="backup_restore_confirm_text">The file holds:\n%1$s\n\nThey replace the same ones here. Your other presets and the parts the file does not hold stay as they are.</string>
     <string name="backup_restore_action">Restore</string>
     <string name="backup_android">Android backup</string>
     <string name="backup_android_switch">Include in Android\'s backup</string>
     <string name="backup_android_subtitle">Android copies the settings to the backup of your Google account and to a new phone.</string>
-    <plurals name="backup_profiles">
-        <item quantity="one">%1$d profile</item>
-        <item quantity="other">%1$d profiles</item>
+    <string name="backup_parts_title">Parts of the backup</string>
+    <string name="backup_parts_outputs">Output profiles</string>
+    <string name="backup_parts_outputs_text">Speaker, wired headphones, USB and Bluetooth</string>
+    <string name="backup_parts_devices">Remembered devices</string>
+    <string name="backup_parts_presets">Presets</string>
+    <string name="backup_contains_item">• %1$s</string>
+    <string name="backup_restore_devices">Remembered devices of the same type and name get their profile from the file; a device the phone has not remembered yet gets it when it first plays.</string>
+    <plurals name="backup_parts_devices_text">
+        <item quantity="one">%1$d Bluetooth or USB device. The file then contains its name.</item>
+        <item quantity="other">%1$d Bluetooth or USB devices. The file then contains their names.</item>
+    </plurals>
+    <plurals name="backup_contains_outputs">
+        <item quantity="one">Profile of %1$d output</item>
+        <item quantity="other">Profiles of %1$d outputs</item>
+    </plurals>
+    <plurals name="backup_contains_devices">
+        <item quantity="one">Profile of %1$d device</item>
+        <item quantity="other">Profiles of %1$d devices</item>
     </plurals>
     <plurals name="backup_presets">
         <item quantity="one">%1$d preset</item>
@@ -384,7 +400,7 @@
     <string name="privacy_sync_title">WebDAV sync</string>
     <string name="privacy_sync_text">Only if you set it up, Ekval sends profiles and presets, without device names, to the server you entered, over HTTPS. The password stays in the phone, encrypted with a key from the Android Keystore, and is never part of a backup. The app has network access for this alone.</string>
     <string name="help_backup_title">Backup and sync</string>
-    <string name="help_backup_body">A backup file holds the profiles of all four output types and your presets, nothing about devices. Restoring replaces the profiles in the file and those of your presets that the file also holds, even if they were renamed since; your other presets stay.\n\nAndroid backup copies the settings of Ekval to your Google account and to a new phone while its switch on this page is on.\n\nWebDAV sync keeps profiles and presets on your own server (Nextcloud, ownCloud and others). Each profile and each preset is merged on its own: the later change wins, so two phones that change different profiles both keep their changes. A deletion is carried over too. The sync runs shortly after a change, when the app starts, every few hours in the background and on Sync now.</string>
+    <string name="help_backup_body">A backup file holds the parts you choose: the profiles of the four output types, the profiles of remembered Bluetooth and USB devices with their names (never their addresses), and your presets. Restoring replaces the profiles in the file and those of your presets that the file also holds, even if they were renamed since; your other presets and the parts the file does not hold stay. A device profile goes to the remembered devices of the same type and name; a device the phone has not remembered yet gets it when it first plays.\n\nAndroid backup copies the settings of Ekval to your Google account and to a new phone while its switch on this page is on.\n\nWebDAV sync keeps profiles and presets on your own server (Nextcloud, ownCloud and others), without devices and their names. Each profile and each preset is merged on its own: the later change wins, so two phones that change different profiles both keep their changes. A deletion is carried over too. The sync runs shortly after a change, when the app starts, every few hours in the background and on Sync now.</string>
     <string name="presets_none">No preset</string>
     <string name="presets_modified">Changed</string>
     <string name="preset_overwrite">Overwrite “%1$s”</string>

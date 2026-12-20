@@ -153,6 +153,7 @@
     <string name="outputs_forget_title">%1$s vergessen?</string>
     <string name="outputs_forget_text">Beim nächsten Mal spielt das Gerät mit den Einstellungen seines Ausgabetyps.</string>
     <string name="outputs_for_new_devices">Für neue Geräte · %1$s</string>
+    <string name="outputs_waiting">Aus einer Sicherung, bis es zum ersten Mal spielt · %1$s</string>
     <string name="effect_switch">%1$s ein- oder ausschalten</string>
     <string name="effects_group_dynamics">Dynamik</string>
     <string name="effects_group_bass">Bass und Lautheit</string>
@@ -282,7 +283,7 @@
     <string name="licences_subtitle">Bibliotheken, Schrift und Symbole in der App</string>
     <string name="privacy_title">Datenschutz</string>
     <string name="privacy_nothing_sent_title">Nichts verlässt das Telefon von selbst</string>
-    <string name="privacy_nothing_sent_text">Ohne WebDAV-Synchronisierung sendet Ekval nichts; nach dem Mikrofon fragt es nur für die Pegelanzeige, die liest, was das Gerät abspielt, und nichts aufnimmt. Namen von Bluetooth- und USB-Geräten bleiben nur auf dem Telefon, damit jedes seine Einstellungen behält; sie stehen weder in exportierten Dateien noch im Protokoll.</string>
+    <string name="privacy_nothing_sent_text">Ohne WebDAV-Synchronisierung sendet Ekval nichts; nach dem Mikrofon fragt es nur für die Pegelanzeige, die liest, was das Gerät abspielt, und nichts aufnimmt. Namen von Bluetooth- und USB-Geräten bleiben auf dem Telefon, damit jedes seine Einstellungen behält. Eine Sicherungsdatei enthält sie nur, wenn du gemerkte Geräte aufnimmst; die WebDAV-Synchronisierung und das Protokoll enthalten sie nie.</string>
     <string name="privacy_backup_title">Android-Sicherung</string>
     <string name="privacy_backup_text">Ist die Android-Sicherung aktiv, gehören die Einstellungen von Ekval samt Gerätenamen zur Sicherung in deinem Google-Konto.</string>
     <string name="language_title">Sprache</string>
@@ -307,7 +308,7 @@
     <string name="help_effects_title">Effekte</string>
     <string name="help_effects_body">Kompressor: gleicht laute und leise Passagen an. Der einfache Modus hat fertige Einstellungen mit einer Stärke; der erweiterte stellt jedes der vier Bänder ein.\n\nDynamischer EQ: Bänder, die nur absenken, solange ihre Frequenzen lauter als die Schwelle sind, etwa scharfe Höhen in lauten Passagen. Die Plattform kann oberhalb einer Schwelle nur absenken, nicht anheben.\n\nBass Tuner: der Bass unter der Grenzfrequenz. Natürlich ändert nur den Pegel; Anschlag lässt den Beginn des Tons durch und hält den Rest; Ausklang fängt den Beginn ab und lässt den Ton ausklingen.\n\nEqual Loudness: bei leisem Hören nimmt das Ohr weniger Bass und Höhen wahr. Nach der Kalibrierung ergänzt Ekval sie, wenn die Systemlautstärke sinkt, nach den Kurven gleicher Lautstärke aus ISO 226.\n\nClarity: ein Höhenkuhschwanz um 8,25 kHz.\n\nBass Boost, Lautheitsverstärker, Virtualisierer und Hall sind Effekte des Herstellers. Sie erscheinen nur, wo das Gerät sie hat, und die automatische Vorverstärkung berücksichtigt sie nicht.</string>
     <string name="help_outputs_title">Ausgaben und Geräte</string>
-    <string name="help_outputs_body">Ekval führt Einstellungen für den Lautsprecher, kabelgebundene Kopfhörer, USB und Bluetooth. Bluetooth- und USB-Geräte merkt es sich zusätzlich einzeln: jeder Kopfhörer behält seinen Klang. Ein noch nicht eingerichtetes Gerät beginnt mit den Einstellungen seines Typs.\n\nDer Tab Ausgaben zeigt die Typen und die gemerkten Geräte. Vergessen entfernt ein Gerät; beim nächsten Mal spielt es mit den Einstellungen seines Typs.</string>
+    <string name="help_outputs_body">Ekval führt Einstellungen für den Lautsprecher, kabelgebundene Kopfhörer, USB und Bluetooth. Bluetooth- und USB-Geräte merkt es sich zusätzlich einzeln: jeder Kopfhörer behält seinen Klang. Ein noch nicht eingerichtetes Gerät beginnt mit den Einstellungen seines Typs.\n\nDer Tab Ausgaben zeigt die Typen und die gemerkten Geräte, dazu Geräte mit einem Profil aus einer Sicherung, bis sie zum ersten Mal spielen. Vergessen entfernt ein Gerät; beim nächsten Mal spielt es mit den Einstellungen seines Typs.</string>
     <string name="help_presets_title">Presets</string>
     <string name="help_presets_body">Ein Preset ist eine gespeicherte Kopie der Einstellungen einer Ausgabe. Das Menü oben im Equalizer listet sie auf; sobald sich der Klang ändert, erscheint der Name kursiv mit einem Stern, und das Laden eines Presets fragt dann zuerst nach. Das Plus neben dem Menü speichert: über das eigene Preset, das gerade verwendet wird, oder als neues. Die drei Punkte neben eigenen Presets benennen sie um, teilen oder löschen sie; Dateien von anderen importieren die Einstellungen. Mit Effekte einschließen enthält das Preset auch Balance und Effekte; ohne ändert das Laden nur Equalizer und Vorverstärkung.\n\nDie eingebauten Presets stellen nur den Equalizer ein; Nachtmodus schaltet zusätzlich den Nachtmodus des Kompressors ein.</string>
     <string name="help_trouble_title">Wenn der Effekt nicht zu hören ist</string>
@@ -325,26 +326,41 @@
     <string name="backup_subtitle">In eine Datei und Android-Sicherung</string>
     <string name="backup_file">Datei</string>
     <string name="backup_export">Sicherung speichern</string>
-    <string name="backup_export_subtitle">Profile aller Ausgänge und die Presets in einer Datei</string>
+    <string name="backup_export_subtitle">Profile der Ausgänge, gemerkte Geräte und Presets nach deiner Wahl</string>
     <string name="backup_restore">Aus Sicherung wiederherstellen</string>
-    <string name="backup_restore_subtitle">Profile und Presets aus der Datei ersetzen die gleichen hier</string>
+    <string name="backup_restore_subtitle">Teile aus der Datei ersetzen die gleichen hier; die anderen bleiben</string>
     <string name="backup_exported">Sicherung gespeichert</string>
-    <string name="backup_exported_text">Die Datei enthält die Profile aller Ausgänge und die Presets, nichts über deine Geräte.</string>
+    <string name="backup_exported_text">Die Datei enthält die gewählten Teile.</string>
     <string name="backup_export_failed">Die Sicherung konnte nicht gespeichert werden</string>
     <string name="backup_export_failed_text">Der gewählte Ort hat die Datei nicht angenommen.</string>
     <string name="backup_restore_failed">Die Sicherung konnte nicht wiederhergestellt werden</string>
     <string name="backup_restored">Sicherung wiederhergestellt</string>
-    <string name="backup_restored_text">Die Profile und Presets aus der Datei sind eingestellt.</string>
+    <string name="backup_restored_text">Der Inhalt der Datei ist eingestellt.</string>
     <string name="backup_import_invalid">Das ist keine Ekval-Sicherung, oder die Datei ist beschädigt.</string>
     <string name="backup_restore_confirm_title">Sicherung wiederherstellen?</string>
-    <string name="backup_restore_confirm_text">Die Sicherung enthält %1$s und %2$s. Sie ersetzen die gleichen hier; die anderen bleiben.</string>
+    <string name="backup_restore_confirm_text">Die Datei enthält:\n%1$s\n\nSie ersetzen die gleichen hier. Deine übrigen Presets und die Teile, die die Datei nicht enthält, bleiben unverändert.</string>
     <string name="backup_restore_action">Wiederherstellen</string>
     <string name="backup_android">Android-Sicherung</string>
     <string name="backup_android_switch">In Android-Sicherung aufnehmen</string>
     <string name="backup_android_subtitle">Android kopiert die Einstellungen in die Sicherung deines Google-Kontos und auf ein neues Telefon.</string>
-    <plurals name="backup_profiles">
-        <item quantity="one">%1$d Profil</item>
-        <item quantity="other">%1$d Profile</item>
+    <string name="backup_parts_title">Teile der Sicherung</string>
+    <string name="backup_parts_outputs">Profile der Ausgänge</string>
+    <string name="backup_parts_outputs_text">Lautsprecher, kabelgebundene Kopfhörer, USB und Bluetooth</string>
+    <string name="backup_parts_devices">Gemerkte Geräte</string>
+    <string name="backup_parts_presets">Presets</string>
+    <string name="backup_contains_item">• %1$s</string>
+    <string name="backup_restore_devices">Gemerkte Geräte mit gleichem Typ und Namen erhalten ihr Profil aus der Datei; ein Gerät, das sich das Telefon noch nicht gemerkt hat, erhält es, wenn es zum ersten Mal spielt.</string>
+    <plurals name="backup_parts_devices_text">
+        <item quantity="one">%1$d Bluetooth- oder USB-Gerät. Die Datei enthält dann seinen Namen.</item>
+        <item quantity="other">%1$d Bluetooth- oder USB-Geräte. Die Datei enthält dann ihre Namen.</item>
+    </plurals>
+    <plurals name="backup_contains_outputs">
+        <item quantity="one">Profil von %1$d Ausgang</item>
+        <item quantity="other">Profile von %1$d Ausgängen</item>
+    </plurals>
+    <plurals name="backup_contains_devices">
+        <item quantity="one">Profil von %1$d Gerät</item>
+        <item quantity="other">Profile von %1$d Geräten</item>
     </plurals>
     <plurals name="backup_presets">
         <item quantity="one">%1$d Preset</item>
@@ -381,7 +397,7 @@
     <string name="privacy_sync_title">Synchronisierung über WebDAV</string>
     <string name="privacy_sync_text">Nur wenn du sie einrichtest, sendet Ekval Profile und Presets ohne Gerätenamen an den eingetragenen Server, über HTTPS. Das Passwort bleibt im Telefon, verschlüsselt mit einem Schlüssel aus dem Android Keystore, und ist nie Teil einer Sicherung. Netzwerkzugriff hat die App nur dafür.</string>
     <string name="help_backup_title">Sicherung und Synchronisierung</string>
-    <string name="help_backup_body">Eine Sicherungsdatei enthält die Profile aller vier Ausgabetypen und deine Presets, nichts über Geräte. Beim Wiederherstellen werden die Profile aus der Datei ersetzt und diejenigen deiner Presets, die die Datei ebenfalls enthält, auch wenn sie inzwischen umbenannt wurden; die übrigen Presets bleiben.\n\nDie Android-Sicherung kopiert die Einstellungen von Ekval in dein Google-Konto und auf ein neues Telefon, solange ihr Schalter auf dieser Seite an ist.\n\nDie WebDAV-Synchronisierung hält Profile und Presets auf deinem eigenen Server (Nextcloud, ownCloud und andere). Jedes Profil und jedes Preset wird einzeln zusammengeführt: Die spätere Änderung gewinnt, sodass zwei Telefone, die verschiedene Profile ändern, beide ihre Änderungen behalten. Auch Löschungen werden übertragen. Synchronisiert wird kurz nach einer Änderung, beim Start der App, alle paar Stunden im Hintergrund und mit Jetzt synchronisieren.</string>
+    <string name="help_backup_body">Eine Sicherungsdatei enthält die Teile, die du wählst: die Profile aller vier Ausgabetypen, die Profile gemerkter Bluetooth- und USB-Geräte mit ihren Namen (nie mit ihren Adressen) und deine Presets. Beim Wiederherstellen werden die Profile aus der Datei ersetzt und diejenigen deiner Presets, die die Datei ebenfalls enthält, auch wenn sie inzwischen umbenannt wurden; die übrigen Presets und die Teile, die die Datei nicht enthält, bleiben. Ein Geräteprofil erhalten die gemerkten Geräte mit gleichem Typ und Namen; ein Gerät, das sich das Telefon noch nicht gemerkt hat, erhält es, wenn es zum ersten Mal spielt.\n\nDie Android-Sicherung kopiert die Einstellungen von Ekval in dein Google-Konto und auf ein neues Telefon, solange ihr Schalter auf dieser Seite an ist.\n\nDie WebDAV-Synchronisierung hält Profile und Presets auf deinem eigenen Server (Nextcloud, ownCloud und andere), ohne Geräte und ihre Namen. Jedes Profil und jedes Preset wird einzeln zusammengeführt: Die spätere Änderung gewinnt, sodass zwei Telefone, die verschiedene Profile ändern, beide ihre Änderungen behalten. Auch Löschungen werden übertragen. Synchronisiert wird kurz nach einer Änderung, beim Start der App, alle paar Stunden im Hintergrund und mit Jetzt synchronisieren.</string>
     <string name="presets_none">Kein Preset</string>
     <string name="presets_modified">Geändert</string>
     <string name="preset_overwrite">„%1$s“ überschreiben</string>

@@ -59,8 +59,8 @@ class SanitizedTest {
         val decoded = listOf(
             PresetJson.decode("""{"kind":"ekval-preset","preset":$preset}""").profile,
             BackupJson.decode("""{"kind":"ekval-backup","profiles":{"SPEAKER":$profile}}""")
-                .profiles.getValue(OutputType.SPEAKER),
-            BackupJson.decode("""{"kind":"ekval-backup","presets":[$preset]}""").presets.single().profile,
+                .profiles!!.getValue(OutputType.SPEAKER),
+            BackupJson.decode("""{"kind":"ekval-backup","presets":[$preset]}""").presets!!.single().profile,
             SyncFile.decode("""{"kind":"ekval-sync","profiles":{"USB":$profile}}""").profiles.getValue(OutputType.USB),
             SyncFile.decode("""{"kind":"ekval-sync","presets":[$preset]}""").presets.single().profile,
             SettingsJson.decode("""{"profiles":{"WIRED":$profile}}""").profileFor(OutputType.WIRED)
@@ -104,7 +104,7 @@ class SanitizedTest {
                 """{"id":"${BuiltInPreset.FLAT.id}","name":"Flat","profile":{}}"""
             ) + List(Preset.MAX_OWN + 1) { """{"id":"p$it","name":"P$it","profile":{}}""" }
             ).joinToString(",")
-        val fromBackup = BackupJson.decode("""{"kind":"ekval-backup","presets":[$presets]}""").presets
+        val fromBackup = BackupJson.decode("""{"kind":"ekval-backup","presets":[$presets]}""").presets!!
         val fromSync = SyncFile.decode("""{"kind":"ekval-sync","presets":[$presets]}""").presets
         for (read in listOf(fromBackup, fromSync)) {
             assertEquals(Preset.MAX_OWN, read.size)

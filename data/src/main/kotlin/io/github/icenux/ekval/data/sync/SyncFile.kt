@@ -13,7 +13,7 @@ import kotlinx.serialization.SerializationException
 
 /**
  * What a sync server holds: the profiles and presets with the time each last changed, and the
- * times of deletions. Like the backup file, it holds nothing about devices.
+ * times of deletions. It holds nothing about devices: no device profiles and no device names.
  */
 @Serializable
 data class SyncFile(

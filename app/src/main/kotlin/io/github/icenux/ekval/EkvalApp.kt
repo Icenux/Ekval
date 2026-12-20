@@ -26,8 +26,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -98,7 +100,23 @@ class EkvalApp : Application() {
         // Package broadcasts reach only receivers registered at run time, and only while the process lives.
         registerReceiver(PackageReceiver(), PackageReceiver.filter(), Context.RECEIVER_NOT_EXPORTED)
         recordEvents()
+        adoptWaitingDevices()
         sync.start(scope)
+    }
+
+    /**
+     * A Bluetooth or USB device that plays for the first time keeps the profile a restored backup
+     * holds for its type and name. Nothing about it goes to the log.
+     */
+    private fun adoptWaitingDevices() {
+        scope.launch {
+            combine(settings.settings, outputs.output) { stored, output ->
+                output.takeIf { stored.waitingFor(it) != null }
+            }
+                .distinctUntilChanged()
+                .filterNotNull()
+                .collect { device -> settings.update { it.adoptingWaiting(device) } }
+        }
     }
 
     /** Writes the changes of service, output, sessions and effect to the log. */

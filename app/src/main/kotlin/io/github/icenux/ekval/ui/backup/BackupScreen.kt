@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.store.BackupFile
 import io.github.icenux.ekval.data.store.BackupJson
+import io.github.icenux.ekval.data.store.BackupParts
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.components.LinkRow
@@ -49,13 +51,16 @@ fun BackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val current = settings ?: Settings()
     var message by rememberSaveable { mutableStateOf<BackupMessage?>(null) }
     val pending by viewModel.pendingBackup.collectAsStateWithLifecycle()
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var withOutputs by rememberSaveable { mutableStateOf(true) }
+    var withDevices by rememberSaveable { mutableStateOf(false) }
+    var withPresets by rememberSaveable { mutableStateOf(true) }
+    val deviceCount = current.namedDevices().size
+    val parts = BackupParts(outputs = withOutputs, devices = withDevices && deviceCount > 0, presets = withPresets)
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri !=
-            null
-        ) {
-            viewModel.exportBackup(uri) { ok ->
-                message =
-                    if (ok) BackupMessage.EXPORTED else BackupMessage.EXPORT_FAILED
+        if (uri != null) {
+            viewModel.exportBackup(uri, parts) { ok ->
+                message = if (ok) BackupMessage.EXPORTED else BackupMessage.EXPORT_FAILED
             }
         }
     }
@@ -88,7 +93,7 @@ fun BackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     icon = R.drawable.ic_download,
                     onClick = {
                         message = null
-                        export.launch(BackupJson.fileName(LocalDate.now().toString()))
+                        choosing = true
                     }
                 )
                 LinkRow(
@@ -115,13 +120,62 @@ fun BackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         }
     }
 
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.backup_parts_title)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    SwitchRow(
+                        title = stringResource(R.string.backup_parts_outputs),
+                        subtitle = stringResource(R.string.backup_parts_outputs_text),
+                        checked = withOutputs,
+                        onCheckedChange = { withOutputs = it }
+                    )
+                    if (deviceCount > 0) {
+                        SwitchRow(
+                            title = stringResource(R.string.backup_parts_devices),
+                            subtitle = pluralStringResource(
+                                R.plurals.backup_parts_devices_text,
+                                deviceCount,
+                                deviceCount
+                            ),
+                            checked = withDevices,
+                            onCheckedChange = { withDevices = it }
+                        )
+                    }
+                    SwitchRow(
+                        title = stringResource(R.string.backup_parts_presets),
+                        subtitle = pluralStringResource(
+                            R.plurals.backup_presets,
+                            current.presets.size,
+                            current.presets.size
+                        ),
+                        checked = withPresets,
+                        onCheckedChange = { withPresets = it }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        choosing = false
+                        export.launch(BackupJson.fileName(LocalDate.now().toString()))
+                    },
+                    enabled = parts.any
+                ) { Text(stringResource(R.string.action_continue)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
+    }
+
     pending?.let { backup ->
-        val profiles = pluralStringResource(R.plurals.backup_profiles, backup.profiles.size, backup.profiles.size)
-        val presets = pluralStringResource(R.plurals.backup_presets, backup.presets.size, backup.presets.size)
         AlertDialog(
             onDismissRequest = viewModel::dismissBackup,
             title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
-            text = { Text(stringResource(R.string.backup_restore_confirm_text, profiles, presets)) },
+            text = { Text(restoreSummary(backup)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.restoreBackup(backup)
@@ -133,4 +187,16 @@ fun BackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             }
         )
     }
+}
+
+/** What [backup] holds, one part a line, and what restoring it does. */
+@Composable
+private fun restoreSummary(backup: BackupFile): String {
+    val parts = listOfNotNull(
+        backup.profiles?.let { pluralStringResource(R.plurals.backup_contains_outputs, it.size, it.size) },
+        backup.devices?.let { pluralStringResource(R.plurals.backup_contains_devices, it.size, it.size) },
+        backup.presets?.let { pluralStringResource(R.plurals.backup_presets, it.size, it.size) }
+    ).map { stringResource(R.string.backup_contains_item, it) }
+    val text = stringResource(R.string.backup_restore_confirm_text, parts.joinToString("\n"))
+    return if (backup.devices.isNullOrEmpty()) text else text + "\n\n" + stringResource(R.string.backup_restore_devices)
 }

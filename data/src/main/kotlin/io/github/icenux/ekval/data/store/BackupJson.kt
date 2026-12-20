@@ -1,32 +1,50 @@
 package io.github.icenux.ekval.data.store
 
+import io.github.icenux.ekval.data.model.DeviceProfile
 import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.model.sanitized
+import io.github.icenux.ekval.data.model.sanitizedFromFile
 import io.github.icenux.ekval.data.model.sanitizedOwn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /**
- * A backup of the sound: the profiles of the four output types and the presets. It holds nothing
- * about devices and none of the app's other settings.
+ * A backup of the sound: any of the profiles of the four output types, the profiles of Bluetooth
+ * and USB devices by type and name (never their address), and the presets. A part the user left
+ * out is null and absent from the file; restoring leaves that part of the phone as it is. It holds
+ * none of the app's other settings.
+ *
+ * Apps that know only profiles and presets read such a file too: they ignore the devices, and a
+ * part that is absent counts for them as empty, which a restore also leaves as it is.
  */
 @Serializable
 data class BackupFile(
     val schemaVersion: Int = Settings.CURRENT_SCHEMA,
     val kind: String = KIND,
-    val profiles: Map<OutputType, Profile> = emptyMap(),
-    val presets: List<Preset> = emptyList()
+    val profiles: Map<OutputType, Profile>? = null,
+    val devices: List<DeviceProfile>? = null,
+    val presets: List<Preset>? = null
 ) {
-    /** [settings] with the profiles and presets of this backup; presets with another id are kept. */
+    /**
+     * [settings] with the parts of this backup: its profiles replace the same output types, its
+     * device profiles go to the devices of the same type and name ([Settings.withRestoredDevices]),
+     * and its presets replace those with the same id while the others are kept.
+     */
     fun restoreInto(settings: Settings): Settings {
-        val restored = presets.map { it.id }.toSet()
-        return settings.copy(
-            profiles = settings.profiles + profiles,
-            presets = settings.presets.filterNot { it.id in restored } + presets
-        )
+        var result = settings
+        profiles?.let { result = result.copy(profiles = result.profiles + it) }
+        devices?.let { result = result.withRestoredDevices(it) }
+        presets?.let { restoredPresets ->
+            val restored = restoredPresets.map { it.id }.toSet()
+            result = result.copy(presets = result.presets.filterNot { it.id in restored } + restoredPresets)
+        }
+        return result
     }
 
     companion object {
@@ -34,16 +52,28 @@ data class BackupFile(
     }
 }
 
+/** Which parts of the settings go into a backup file. */
+data class BackupParts(val outputs: Boolean = true, val devices: Boolean = false, val presets: Boolean = true) {
+    val any: Boolean get() = outputs || devices || presets
+}
+
 /** Reads and writes backup files. */
 object BackupJson {
-    fun encode(settings: Settings): String = SettingsJson.format.encodeToString(
-        BackupFile.serializer(),
-        BackupFile(profiles = settings.profiles, presets = settings.presets)
-    )
+    fun encode(settings: Settings, parts: BackupParts = BackupParts()): String {
+        val backup = BackupFile(
+            profiles = settings.profiles.takeIf { parts.outputs },
+            devices = settings.namedDevices().takeIf { parts.devices },
+            presets = settings.presets.takeIf { parts.presets }
+        )
+        val tree = SettingsJson.format.encodeToJsonElement(BackupFile.serializer(), backup).jsonObject
+        // A part left out is absent from the file, not null.
+        val present = JsonObject(tree.filterValues { it != JsonNull })
+        return SettingsJson.format.encodeToString(JsonObject.serializer(), present)
+    }
 
     /**
      * Reads a backup written by this or an older version of the app, with its values brought
-     * within what the app can set ([sanitized], [sanitizedOwn]).
+     * within what the app can set ([sanitized], [sanitizedOwn], [sanitizedFromFile]).
      *
      * @throws NewerSchemaException when the file comes from a newer version
      * @throws SerializationException when the text is not an Ekval backup
@@ -51,8 +81,9 @@ object BackupJson {
     fun decode(text: String): BackupFile = decodeTagged(text, BackupFile.KIND) { tree ->
         SettingsJson.format.decodeFromJsonElement(BackupFile.serializer(), tree).let { backup ->
             backup.copy(
-                profiles = backup.profiles.mapValues { it.value.sanitized() },
-                presets = backup.presets.sanitizedOwn()
+                profiles = backup.profiles?.mapValues { it.value.sanitized() },
+                devices = backup.devices?.sanitizedFromFile(),
+                presets = backup.presets?.sanitizedOwn()
             )
         }
     }

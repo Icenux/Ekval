@@ -12,13 +12,13 @@ System-wide equalizer for Android, in the spirit of Wavelet, free and open sourc
 - Bass Tuner, Clarity, Equal Loudness (ISO 226:2003) with calibration; Android's Bass Boost, Loudness, Virtualizer and Reverb where the device has them.
 - A profile for the speaker and for wired headphones, and one for each Bluetooth and USB device, that switches automatically.
 - Optional level meter above the equalizer, off by default.
-- Backup to a file, a switch for Android backup and optional WebDAV sync.
+- Backup to a file with the parts you choose (output profiles, remembered devices, presets), a switch for Android backup and optional WebDAV sync.
 - Quick settings tile, start after boot, device compatibility, permissions and log pages.
 - Four themes (Light, AMOLED, Sahara, Aqua), Czech, English and German, built-in help.
 
 ## What it will not do
 
-Effects that need a native audio driver and root (Tube, AnalogX, convolver, stereo imager, crossfeed and similar ones from ViPER4Android) are out of scope. Ekval asks for the microphone only when you turn on the level meter: it reads what the device plays and records nothing. Names of Bluetooth and USB devices stay in the phone, so that each keeps its settings; they are never in exported files, backups to WebDAV or the log.
+Effects that need a native audio driver and root (Tube, AnalogX, convolver, stereo imager, crossfeed and similar ones from ViPER4Android) are out of scope. Ekval asks for the microphone only when you turn on the level meter: it reads what the device plays and records nothing. Names of Bluetooth and USB devices stay in the phone, so that each keeps its settings; a backup file holds them only when you include remembered devices, and they are never in WebDAV sync or the log.
 
 ## Tech
 

@@ -104,11 +104,26 @@ fun OutputsScreen(viewModel: MainViewModel, onOpenEq: () -> Unit) {
                     OutlinedButton(onClick = { forgetting = key }) { Text(stringResource(R.string.outputs_forget)) }
                 }
             }
+            for ((key, device) in current.waitingDevices.filterValues { it.type == type }.toSortedMap()) {
+                OutputCard(
+                    icon = type.iconRes,
+                    title = device.name,
+                    summary = stringResource(
+                        R.string.outputs_waiting,
+                        profileSummary(device.profile, forNewDevices = false)
+                    ),
+                    active = false,
+                    onOpenEq = onOpenEq,
+                    modifier = Modifier.padding(start = 32.dp)
+                ) {
+                    OutlinedButton(onClick = { forgetting = key }) { Text(stringResource(R.string.outputs_forget)) }
+                }
+            }
         }
     }
 
     forgetting?.let { key ->
-        val name = current.devices[key]?.name.orEmpty()
+        val name = (current.devices[key] ?: current.waitingDevices[key])?.name.orEmpty()
         AlertDialog(
             onDismissRequest = { forgetting = null },
             title = { Text(stringResource(R.string.outputs_forget_title, name)) },

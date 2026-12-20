@@ -29,6 +29,7 @@ import io.github.icenux.ekval.ui.components.LabeledSlider
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SubPage
 import io.github.icenux.ekval.ui.components.SwitchRow
+import io.github.icenux.ekval.ui.effects.ResetEffectButton
 import io.github.icenux.ekval.ui.formatDb
 import io.github.icenux.ekval.ui.formatMs
 
@@ -53,15 +54,26 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // The same switch as the preamp's row on the equalizer: off, the sound stays at 0 dB.
             SectionCard {
+                SwitchRow(
+                    title = stringResource(R.string.attenuator_title),
+                    subtitle = null,
+                    checked = attenuator.enabled,
+                    onCheckedChange = { setAttenuator(attenuator.copy(enabled = it)) }
+                )
                 SwitchRow(
                     title = stringResource(R.string.attenuator_auto),
                     subtitle = null,
                     checked = attenuator.automatic,
-                    onCheckedChange = { setAttenuator(attenuator.copy(automatic = it)) }
+                    onCheckedChange = { setAttenuator(attenuator.copy(automatic = it)) },
+                    enabled = attenuator.enabled
                 )
                 Text(
                     when {
+                        !attenuator.enabled ->
+                            stringResource(R.string.attenuator_off_explained, formatDb(peakDb, locale))
+
                         attenuator.automatic && peakDb > 0.0 -> stringResource(
                             R.string.attenuator_auto_explained,
                             formatDb(peakDb, locale),
@@ -87,7 +99,8 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         valueText = formatDb(attenuator.manualDb, locale),
                         value = attenuator.manualDb.toFloat(),
                         onValueChange = { setAttenuator(attenuator.copy(manualDb = AttenuatorLimits.roundDb(it))) },
-                        valueRange = -AttenuatorLimits.MAX_PREAMP_DB..AttenuatorLimits.MAX_PREAMP_DB
+                        valueRange = -AttenuatorLimits.MAX_PREAMP_DB..AttenuatorLimits.MAX_PREAMP_DB,
+                        enabled = attenuator.enabled
                     )
                 }
             }
@@ -129,11 +142,19 @@ fun AttenuatorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     }
                 }
             }
+            ResetEffectButton(
+                current = attenuator to limiter,
+                defaults = Attenuator(enabled = attenuator.enabled) to Limiter(enabled = limiter.enabled)
+            ) { (preamp, limits) -> viewModel.editProfile { it.copy(attenuator = preamp, limiter = limits) } }
         }
     }
 }
 
-/** The highest point of the played curve over both channels, never below 0 dB. */
+/**
+ * The highest point of what the two EQ stages play over both channels, never below 0 dB: the Bass
+ * Tuner gain of the first stage plus the equalizer and effect curves of the second, the same sum
+ * the automatic preamp lowers the sound by.
+ */
 fun EngineConfig.peakDb(): Double {
     var peak = 0.0
     for (channel in postEqDb.indices) {

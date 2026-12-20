@@ -19,10 +19,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.dsp.clarityCurve
 import io.github.icenux.ekval.audio.engine.BuiltInKind
+import io.github.icenux.ekval.data.model.BassBoost
 import io.github.icenux.ekval.data.model.Clarity
 import io.github.icenux.ekval.data.model.Effects
 import io.github.icenux.ekval.data.model.Loudness
+import io.github.icenux.ekval.data.model.Reverb
 import io.github.icenux.ekval.data.model.ReverbRoom
+import io.github.icenux.ekval.data.model.Virtualizer
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.components.LabeledSlider
@@ -56,7 +59,11 @@ fun ClarityScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         onBack = onBack,
         description = stringResource(R.string.clarity_description)
     ) {
-        ResponseGraph(clarityCurve(clarity), markerHz = Clarity.FREQUENCY_HZ)
+        ResponseGraph(
+            clarityCurve(clarity),
+            effect = stringResource(R.string.clarity_title),
+            markerHz = Clarity.FREQUENCY_HZ
+        )
         SectionCard {
             ValueRow(stringResource(R.string.effect_frequency), formatFrequency(Clarity.FREQUENCY_HZ, locale))
             LabeledSlider(
@@ -68,6 +75,9 @@ fun ClarityScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 },
                 valueRange = 0f..Clarity.MAX_GAIN_DB.toFloat()
             )
+        }
+        ResetEffectButton(clarity, Clarity(enabled = clarity.enabled)) { defaults ->
+            viewModel.editEffects { it.copy(clarity = defaults) }
         }
     }
 }
@@ -159,6 +169,9 @@ fun BassBoostScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 valueRange = 0f..100f
             )
         }
+        ResetEffectButton(boost, BassBoost(enabled = boost.enabled)) { defaults ->
+            viewModel.editEffects { it.copy(bassBoost = defaults) }
+        }
     }
 }
 
@@ -188,6 +201,9 @@ fun LoudnessScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 valueRange = 0f..Loudness.MAX_GAIN_DB.toFloat()
             )
         }
+        ResetEffectButton(loudness, Loudness(enabled = loudness.enabled)) { defaults ->
+            viewModel.editEffects { it.copy(loudness = defaults) }
+        }
     }
 }
 
@@ -215,6 +231,9 @@ fun VirtualizerScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 },
                 valueRange = 0f..100f
             )
+        }
+        ResetEffectButton(virtualizer, Virtualizer(enabled = virtualizer.enabled)) { defaults ->
+            viewModel.editEffects { it.copy(virtualizer = defaults) }
         }
     }
 }
@@ -252,6 +271,9 @@ fun ReverbScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     label = { Text(stringResource(roomLabel(room))) }
                 )
             }
+        }
+        ResetEffectButton(reverb, Reverb(enabled = reverb.enabled)) { defaults ->
+            viewModel.editEffects { it.copy(reverb = defaults) }
         }
     }
 }

@@ -397,4 +397,20 @@
     <string name="settings_level_meter_text">The level of each band above the equalizer. It needs the microphone permission to read what the device plays; nothing is recorded or sent.</string>
     <string name="permissions_microphone">Microphone</string>
     <string name="permissions_microphone_detail">Only for the level meter, which reads what the device plays. Nothing is recorded.</string>
+    <string name="attenuator_off_explained">The preamp is off, so the sound enters the equalizer at its own level. The equalizer adds up to %1$s.</string>
+    <string name="graph_response">Frequency response of %1$s</string>
+    <string name="graph_transfer">Compressor curve of band %1$d: output level over input level</string>
+    <string name="effects_off_text">The effects keep their settings here, but none of them plays while the effect is off.</string>
+    <string name="meter_unavailable_title">No level meter</string>
+    <string name="meter_unavailable_text">This device does not provide the levels of what it plays.</string>
+    <string name="meter_denied_title">The level meter is off</string>
+    <string name="meter_denied_text">It needs the microphone permission, which Ekval does not have.</string>
+    <string name="eq_channel_mode">Channels</string>
+    <string name="preset_load_title">Load %1$s?</string>
+    <string name="preset_load_text">The changes made since the last preset was loaded or saved are lost.</string>
+    <string name="preset_load_confirm">Load</string>
+    <string name="sync_password_lost_title">The sync account needs its password again</string>
+    <string name="sync_password_lost_text">The password for %1$s can no longer be read on this phone, for example after the screen lock was reset. Nothing syncs until it is entered again.</string>
+    <string name="sync_password_enter">Enter the password</string>
+    <string name="sync_error_keystore">The password could not be stored on this phone.</string>
 </resources>

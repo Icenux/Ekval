@@ -1,6 +1,7 @@
 package io.github.icenux.ekval.ui.eq
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -24,10 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -39,6 +42,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -63,6 +67,9 @@ import kotlin.math.roundToInt
 
 /** Narrower columns than this scroll sideways instead of squeezing the sliders. */
 private val minColumnWidth = 30.dp
+
+/** How wide the fading edge is on a side where more bands lie. */
+private val SCROLL_EDGE = 24.dp
 
 /** A band's centre as graphic equalisers print it: "31.5", "250", "1k", "1.25k", "12.5k". */
 fun bandLabel(hz: Double, locale: Locale): String {
@@ -122,7 +129,8 @@ fun BandSurface(
         val fitted = maxWidth / bands.count
         val columnWidth = if (fitted < minColumnWidth) minColumnWidth else fitted
         val width = columnWidth * bands.count
-        Column(modifier = Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        Column(modifier = Modifier.fillMaxHeight().horizontalScroll(scroll)) {
             if (meter != null) LevelRow(bands.count, width, meter)
             BandTexts(bands.count, columnWidth, selected, onExact) { formatGain(gains[it], locale) }
             Box(modifier = Modifier.width(width).weight(1f)) {
@@ -131,7 +139,26 @@ fun BandSurface(
             }
             BandTexts(bands.count, columnWidth, selected, null) { bandLabel(bands.frequencies[it], locale) }
         }
+        // Bands that do not fit lie beyond a fading edge on the side that still scrolls.
+        val card = MaterialTheme.colorScheme.surfaceContainer
+        if (scroll.canScrollBackward) {
+            ScrollEdge(listOf(card, Color.Transparent), Modifier.align(Alignment.CenterStart))
+        }
+        if (scroll.canScrollForward) {
+            ScrollEdge(listOf(Color.Transparent, card), Modifier.align(Alignment.CenterEnd))
+        }
     }
+}
+
+/** A strip that fades the bands out towards the edge of the card. */
+@Composable
+private fun ScrollEdge(colors: List<Color>, modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .width(SCROLL_EDGE)
+            .fillMaxHeight()
+            .background(Brush.horizontalGradient(colors))
+    )
 }
 
 /**
@@ -144,7 +171,8 @@ private fun LevelRow(count: Int, width: Dp, levels: () -> BandLevels?) {
     val scheme = MaterialTheme.colorScheme
     val colors = if (scheme.background.luminance() < HALF) DarkMeter else LightMeter
     val unlit = scheme.outlineVariant.copy(alpha = UNLIT_ALPHA)
-    Canvas(modifier = Modifier.width(width).height(METER_ROW)) {
+    // Moving bars mean nothing to a screen reader; the meter stays out of its way.
+    Canvas(modifier = Modifier.width(width).height(METER_ROW).clearAndSetSemantics {}) {
         val shown = levels()
         val column = size.width / count
         val barWidth = minOf(METER_BAR_WIDTH.toPx(), column * METER_BAR_PART)

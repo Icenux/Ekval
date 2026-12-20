@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -134,6 +136,7 @@ fun CompressorScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         } else {
             SimpleCompressor(compressor, ::edit)
         }
+        ResetEffectButton(compressor, Compressor(enabled = compressor.enabled)) { defaults -> edit { defaults } }
     }
 }
 
@@ -210,7 +213,7 @@ private fun AdvancedCompressor(compressor: Compressor, edit: ((Compressor) -> Co
             )
         }
     }
-    TransferGraph(band)
+    TransferGraph(band, selected + 1)
     SectionCard {
         LabeledSlider(
             label = stringResource(R.string.compressor_threshold),
@@ -268,13 +271,18 @@ private const val TRANSFER_MIN_DB = -60.0
 private const val TRANSFER_POINTS = 120
 private const val TRANSFER_LABEL_DP = 32
 
-/** Output level over input level of one band, from −60 to 0 dBFS. */
+/** Output level over input level of band [number], from −60 to 0 dBFS. */
 @Composable
-private fun TransferGraph(band: CompressorBand) {
+private fun TransferGraph(band: CompressorBand, number: Int) {
     val colors = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
-    Surface(modifier = Modifier.fillMaxWidth(), shape = CardShape, color = colors.surfaceContainer) {
+    val description = stringResource(R.string.graph_transfer, number)
+    Surface(
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+        shape = CardShape,
+        color = colors.surfaceContainer
+    ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(220.dp).padding(16.dp)) {
             val left = TRANSFER_LABEL_DP.dp.toPx()
             val bottom = size.height - 20.dp.toPx()
@@ -339,7 +347,11 @@ fun DynamicEqScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         onBack = onBack,
         description = stringResource(R.string.dynamic_eq_description)
     ) {
-        ResponseGraph(dynamicCurve(eq), markerHz = eq.bands.getOrNull(index)?.frequencyHz)
+        ResponseGraph(
+            dynamicCurve(eq),
+            effect = stringResource(R.string.dynamic_eq_title),
+            markerHz = eq.bands.getOrNull(index)?.frequencyHz
+        )
         Text(stringResource(R.string.compressor_band), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             eq.bands.forEachIndexed { i, _ ->
@@ -370,6 +382,10 @@ fun DynamicEqScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(18.dp))
                 Text(stringResource(R.string.dynamic_eq_remove), modifier = Modifier.padding(start = 8.dp))
             }
+        }
+        ResetEffectButton(eq, DynamicEq(enabled = eq.enabled)) { defaults ->
+            edit { defaults }
+            selected = 0
         }
     }
 }

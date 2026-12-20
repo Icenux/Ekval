@@ -37,8 +37,9 @@ import org.json.JSONObject
 private const val SOURCE_URL = "https://github.com/Icenux/Ekval"
 private const val ISSUES_URL = "https://github.com/Icenux/Ekval/issues/new/choose"
 
-internal fun Context.openUrl(url: String) =
+internal fun Context.openUrl(url: String) {
     startSafely(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onOpenLicences: () -> Unit) {

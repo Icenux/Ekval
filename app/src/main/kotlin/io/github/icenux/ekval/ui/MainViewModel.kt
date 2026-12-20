@@ -170,8 +170,9 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
         }
     }
 
-    fun saveSync(account: SyncAccount) {
-        viewModelScope.launch { app.sync.save(account) }
+    /** Saves [account]; [onResult] gets false when the password could not be stored. */
+    fun saveSync(account: SyncAccount, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(app.sync.save(account)) }
     }
 
     fun removeSync() {
@@ -190,13 +191,31 @@ class MainViewModel(private val app: EkvalApp) : ViewModel() {
         }
     }
 
-    fun readBackup(uri: Uri, onResult: (BackupRead) -> Unit) {
-        viewModelScope.launch { onResult(withContext(Dispatchers.IO) { readBackupFile(app.contentResolver, uri) }) }
+    private val mutablePendingBackup = MutableStateFlow<BackupFile?>(null)
+
+    /** A backup that was read and waits for the user to confirm the restore; kept here so a rotation keeps it. */
+    val pendingBackup: StateFlow<BackupFile?> = mutablePendingBackup
+
+    /** Reads a backup file; a readable one waits in [pendingBackup], else [onFailure] says why not. */
+    fun readBackup(uri: Uri, onFailure: (BackupRead) -> Unit) {
+        viewModelScope.launch {
+            when (val read = withContext(Dispatchers.IO) { readBackupFile(app.contentResolver, uri) }) {
+                is BackupRead.Ready -> mutablePendingBackup.value = read.backup
+                else -> onFailure(read)
+            }
+        }
     }
 
-    fun restoreBackup(backup: BackupFile) = updateSettings { backup.restoreInto(it) }
+    fun dismissBackup() {
+        mutablePendingBackup.value = null
+    }
 
-    /** The engine shape the current settings use; the preview realises corrections with it. */
+    fun restoreBackup(backup: BackupFile) {
+        mutablePendingBackup.value = null
+        updateSettings { backup.restoreInto(it) }
+    }
+
+    /** The engine shape the current settings use; the precision setting reads its sample rate. */
     fun currentSpec(): EngineSpec = spec(settings.value?.resolution ?: Resolution.BALANCED)
 
     private fun spec(resolution: Resolution) =

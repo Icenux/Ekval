@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,15 +72,27 @@ internal fun SettingsPage(title: String, onBack: () -> Unit, content: @Composabl
 
 /** One fact on a line: a name and whether it holds. */
 @Composable
-private fun StatusRow(title: String, ok: Boolean, detail: String? = null) {
+private fun StatusRow(title: String, ok: Boolean, detail: String? = null, optional: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Red only where something is missing that the effect needs; an optional item is neutral.
         Icon(
-            painterResource(if (ok) R.drawable.ic_check else R.drawable.ic_error),
+            painterResource(
+                when {
+                    ok -> R.drawable.ic_check
+                    optional -> R.drawable.ic_info
+                    else -> R.drawable.ic_error
+                }
+            ),
             contentDescription = stringResource(if (ok) R.string.status_yes else R.string.status_no),
-            tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            tint = when {
+                ok -> colors.primary
+                optional -> colors.onSurfaceVariant
+                else -> colors.error
+            },
             modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.width(16.dp))
@@ -208,6 +221,14 @@ private val AttachMode.detailRes: Int
 private fun Context.notificationsAllowed(): Boolean =
     getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
+/** The system page of the app, where its permissions are granted and taken back. */
+internal fun Context.openAppSettings() {
+    startSafely(
+        Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+    )
+}
+
 @Composable
 fun PermissionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -226,7 +247,8 @@ fun PermissionsScreen(onBack: () -> Unit) {
             StatusRow(
                 stringResource(R.string.permissions_notifications),
                 notifications,
-                stringResource(R.string.permissions_notifications_detail)
+                stringResource(R.string.permissions_notifications_detail),
+                optional = true
             )
             TextButton(
                 onClick = {
@@ -240,7 +262,8 @@ fun PermissionsScreen(onBack: () -> Unit) {
             StatusRow(
                 stringResource(R.string.service_battery),
                 unrestricted,
-                stringResource(R.string.permissions_battery_detail)
+                stringResource(R.string.permissions_battery_detail),
+                optional = true
             )
             TextButton(
                 onClick = { context.openBatterySettings(unrestricted) },
@@ -249,15 +272,11 @@ fun PermissionsScreen(onBack: () -> Unit) {
             StatusRow(
                 stringResource(R.string.permissions_microphone),
                 microphone,
-                stringResource(R.string.permissions_microphone_detail)
+                stringResource(R.string.permissions_microphone_detail),
+                optional = true
             )
             TextButton(
-                onClick = {
-                    context.startSafely(
-                        Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                            .setData(Uri.fromParts("package", context.packageName, null))
-                    )
-                },
+                onClick = { context.openAppSettings() },
                 modifier = Modifier.padding(start = 56.dp)
             ) { Text(stringResource(R.string.permissions_open)) }
         }
@@ -272,7 +291,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
 @Composable
 fun LogScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val lines by viewModel.logLines.collectAsStateWithLifecycle()
-    var exported by remember { mutableStateOf<Boolean?>(null) }
+    var exported by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) viewModel.exportLog(uri) { exported = it }
     }

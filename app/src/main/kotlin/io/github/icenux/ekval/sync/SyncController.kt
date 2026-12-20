@@ -25,7 +25,9 @@ data class SyncState(
     /** The folder on the server; null while there is no account. */
     val folder: String? = null,
     val status: SyncStatus? = null,
-    val running: Boolean = false
+    val running: Boolean = false,
+    /** An account is saved but its password can no longer be read; it must be entered again. */
+    val needsPassword: Boolean = false
 )
 
 /** The WebDAV sync of the app: its account, its state and when it runs. */
@@ -67,11 +69,17 @@ class SyncController(
         }
     }
 
-    suspend fun save(account: SyncAccount) = withContext(Dispatchers.IO) {
-        accounts.save(account)
+    /** Saves [account] and syncs; false when the password could not be stored, and nothing changed. */
+    suspend fun save(account: SyncAccount): Boolean = withContext(Dispatchers.IO) {
+        val saved = accounts.save(account)
+        if (saved) {
+            SyncWorker.schedulePeriodic(context)
+            SyncWorker.schedule(context, 0)
+        } else {
+            log.add("sync: the password could not be stored")
+        }
         refresh()
-        SyncWorker.schedulePeriodic(context)
-        SyncWorker.schedule(context, 0)
+        saved
     }
 
     /** Stops syncing and forgets the account; the file on the server stays. */
@@ -107,7 +115,12 @@ class SyncController(
 
     private fun refresh() {
         val account = accounts.load()
-        mutableState.value = SyncState(account?.server, account?.user, account?.folder, accounts.status())
+        val locked = if (account == null) accounts.locked() else null
+        mutableState.value = if (locked != null) {
+            SyncState(locked.server, locked.user, locked.folder, accounts.status(), needsPassword = true)
+        } else {
+            SyncState(account?.server, account?.user, account?.folder, accounts.status())
+        }
     }
 
     private companion object {

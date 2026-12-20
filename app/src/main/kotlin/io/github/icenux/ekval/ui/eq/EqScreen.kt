@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -56,13 +57,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -111,10 +116,15 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
     val channels = if (postEq.linked) listOf(Channel.LEFT) else Channel.entries
     val selectedIndex = selected.coerceIn(0, postEq.bands.count - 1)
     val locale = LocalConfiguration.current.locales[0]
+    // The device has no Visualizer for the output mix, or refuses it: the meter cannot show anything.
+    var meterUnavailable by rememberSaveable { mutableStateOf(false) }
     val levels = rememberBandLevels(
         enabled = current.enabled && current.levelMeter,
         frequencies = postEq.bands.frequencies,
-        onFailure = viewModel.logEvent
+        onFailure = { reason ->
+            viewModel.logEvent(reason)
+            meterUnavailable = true
+        }
     )
 
     fun setGain(channel: Channel, index: Int, gainDb: Double) {
@@ -145,6 +155,13 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
                         icon = R.drawable.ic_error,
                         error = true,
                         modifier = Modifier.clickable(role = Role.Button, onClick = onOpenCompatibility)
+                    )
+                }
+                if (current.levelMeter && meterUnavailable) {
+                    InfoCard(
+                        title = stringResource(R.string.meter_unavailable_title),
+                        text = stringResource(R.string.meter_unavailable_text),
+                        icon = R.drawable.ic_graphic_eq
                     )
                 }
                 Surface(
@@ -327,14 +344,23 @@ private fun EqHeader(
     }
 }
 
-/** Shows the channel mode in use; screen readers hear what a tap switches to. */
+/** Shows the channel mode in use; screen readers hear it as the state and what a tap does as the action. */
 @Composable
 private fun ChannelModeButton(linked: Boolean, onLinked: (Boolean) -> Unit) {
-    val description = stringResource(if (linked) R.string.eq_split_channels else R.string.eq_link_channels)
+    val name = stringResource(R.string.eq_channel_mode)
+    val mode = stringResource(if (linked) R.string.eq_mono else R.string.eq_stereo)
+    val action = stringResource(if (linked) R.string.eq_split_channels else R.string.eq_link_channels)
     FilledTonalButton(
         onClick = { onLinked(!linked) },
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        modifier = Modifier.semantics { contentDescription = description }
+        modifier = Modifier.semantics {
+            contentDescription = name
+            stateDescription = mode
+            onClick(label = action) {
+                onLinked(!linked)
+                true
+            }
+        }
     ) {
         Text(stringResource(if (linked) R.string.eq_mono else R.string.eq_stereo))
         Spacer(Modifier.width(8.dp))
@@ -380,6 +406,14 @@ private fun Preamp(
 ) {
     val label = stringResource(R.string.attenuator_title)
     val valueText = formatGain(valueDb, locale)
+    // As wide as the widest value in the text size the user has set, so nothing is cut and the slider stays put.
+    val valueStyle = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val valueWidth = with(LocalDensity.current) {
+        listOf(-EqLimits.MAX_GAIN_DB, EqLimits.MAX_GAIN_DB).maxOf {
+            measurer.measure(formatGain(it, locale), valueStyle).size.width
+        }.toDp()
+    }
     BoxWithConstraints(modifier = modifier) {
         val compact = maxWidth < COMPACT_WIDTH
         Row(
@@ -390,8 +424,13 @@ private fun Preamp(
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
-                modifier = Modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onOpen).wrapContentHeight()
+                modifier = Modifier
+                    .widthIn(min = MIN_TOUCH)
+                    .fillMaxHeight()
+                    .clickable(role = Role.Button, onClick = onOpen)
+                    .wrapContentHeight()
             )
             PreampSlider(
                 value = valueDb,
@@ -403,10 +442,10 @@ private fun Preamp(
             )
             Text(
                 valueText,
-                style = MaterialTheme.typography.labelMedium,
+                style = valueStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                modifier = Modifier.width(if (compact) 36.dp else 48.dp)
+                modifier = Modifier.width(valueWidth)
             )
             Switch(
                 checked = attenuator.enabled,
@@ -416,6 +455,9 @@ private fun Preamp(
         }
     }
 }
+
+/** The smallest side of anything that can be tapped. */
+private val MIN_TOUCH = 48.dp
 
 /** Below this width, a phone held upright, the header takes two rows. */
 private val COMPACT_WIDTH = 600.dp

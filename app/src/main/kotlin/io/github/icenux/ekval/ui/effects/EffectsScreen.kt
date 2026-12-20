@@ -24,6 +24,7 @@ import io.github.icenux.ekval.data.model.Effects
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.Routes
+import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SectionHeading
@@ -37,6 +38,7 @@ import kotlin.math.roundToInt
 fun EffectsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val output by viewModel.output.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -51,6 +53,14 @@ fun EffectsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
                 stringResource(R.string.effects_profile_of, outputTitle(output)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // The effects can be set while the main switch is off, but nothing of them plays.
+        if (settings?.enabled == false) {
+            InfoCard(
+                title = stringResource(R.string.engine_off),
+                text = stringResource(R.string.effects_off_text),
+                icon = R.drawable.ic_power_settings_new
             )
         }
         val effects = profile.effects

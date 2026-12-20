@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -36,7 +38,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -95,7 +98,7 @@ fun EffectPage(
                 },
                 actions = {
                     if (help != null) {
-                        var showing by remember { mutableStateOf(false) }
+                        var showing by rememberSaveable { mutableStateOf(false) }
                         val openArticle = LocalHelpNavigator.current
                         IconButton(onClick = { showing = true }) {
                             Icon(painterResource(R.drawable.ic_help), stringResource(R.string.help_about_effect, title))
@@ -226,10 +229,14 @@ private const val GRAPH_POINTS = 160
 private const val LABEL_SPACE_DP = 36
 private const val KILO = 1000.0
 
-/** A magnitude response on a logarithmic frequency axis, with an optional marked point. */
+/**
+ * A magnitude response on a logarithmic frequency axis, with an optional marked point. Screen
+ * readers hear that it is the frequency response of [effect].
+ */
 @Composable
 fun ResponseGraph(
     response: Response,
+    effect: String,
     modifier: Modifier = Modifier,
     range: GraphRange = GraphRange(),
     markerHz: Double? = null
@@ -238,7 +245,12 @@ fun ResponseGraph(
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
     val locale = currentLocale()
-    Surface(modifier = modifier.fillMaxWidth(), shape = CardShape, color = colors.surfaceContainer) {
+    val description = stringResource(R.string.graph_response, effect)
+    Surface(
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+        shape = CardShape,
+        color = colors.surfaceContainer
+    ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(200.dp).padding(16.dp)) {
             val left = LABEL_SPACE_DP.dp.toPx()
             val bottom = size.height - 20.dp.toPx()
@@ -317,8 +329,25 @@ fun SupportChip(@StringRes text: Int, ok: Boolean = true) {
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
-            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(8.dp))
             Text(stringResource(text), style = MaterialTheme.typography.labelLarge)
         }
+    }
+}
+
+/**
+ * Puts an effect back to [defaults], the values of the model; the effect stays on or off as it
+ * is. Nothing to do while it already holds them.
+ */
+@Composable
+fun <T> ResetEffectButton(current: T, defaults: T, onReset: (T) -> Unit) {
+    OutlinedButton(
+        onClick = { onReset(defaults) },
+        enabled = current != defaults,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(painterResource(R.drawable.ic_restart_alt), contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.effect_reset))
     }
 }

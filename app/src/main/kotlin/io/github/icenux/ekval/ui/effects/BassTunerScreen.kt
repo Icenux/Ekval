@@ -1,20 +1,8 @@
 package io.github.icenux.ekval.ui.effects
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.audio.dsp.bassGainCurve
@@ -58,7 +46,12 @@ fun BassTunerScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         onBack = onBack,
         description = stringResource(R.string.bass_tuner_description)
     ) {
-        ResponseGraph(bassGainCurve(bass) + bassPostGainCurve(bass), range = BASS_RANGE, markerHz = bass.cutoffHz)
+        ResponseGraph(
+            bassGainCurve(bass) + bassPostGainCurve(bass),
+            effect = stringResource(R.string.bass_tuner_title),
+            range = BASS_RANGE,
+            markerHz = bass.cutoffHz
+        )
         Choice(BassType.entries, bass.type, { type ->
             edit { it.copy(type = type) }
         }) { stringResource(bassTypeLabel(it)) }
@@ -89,21 +82,6 @@ fun BassTunerScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 valueRange = -max..max
             )
         }
-        val defaults = BassTuner(enabled = true)
-        OutlinedButton(
-            onClick = { edit { defaults } },
-            enabled = bass != defaults,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(horizontalArrangement = Arrangement.Center) {
-                Icon(
-                    painterResource(R.drawable.ic_restart_alt),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.effect_reset))
-            }
-        }
+        ResetEffectButton(bass, BassTuner(enabled = bass.enabled)) { defaults -> edit { defaults } }
     }
 }

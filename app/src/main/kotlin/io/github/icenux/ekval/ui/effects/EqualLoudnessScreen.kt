@@ -48,7 +48,7 @@ fun EqualLoudnessScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         description = stringResource(R.string.equal_loudness_description)
     ) {
         val curve = equalLoudnessCurve(loudness, Listening(volume))
-        ResponseGraph(curve)
+        ResponseGraph(curve, effect = stringResource(R.string.equal_loudness_title))
         SectionCard {
             ValueRow(stringResource(R.string.loudness_system_volume), stringResource(R.string.percent, volume))
             if (loudness.calibrated) {
@@ -112,5 +112,6 @@ fun EqualLoudnessScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.loudness_calibrate, volume))
         }
+        ResetEffectButton(loudness, EqualLoudness(enabled = loudness.enabled)) { defaults -> edit { defaults } }
     }
 }

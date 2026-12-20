@@ -394,4 +394,20 @@
     <string name="settings_level_meter_text">Der Pegel jedes Bands über dem Equalizer. Sie braucht die Mikrofon-Berechtigung, um zu lesen, was das Gerät abspielt; nichts wird aufgenommen oder gesendet.</string>
     <string name="permissions_microphone">Mikrofon</string>
     <string name="permissions_microphone_detail">Nur für die Pegelanzeige, die liest, was das Gerät abspielt. Nichts wird aufgenommen.</string>
+    <string name="attenuator_off_explained">Die Vorverstärkung ist aus, der Ton geht daher mit seinem eigenen Pegel in den Equalizer. Der Equalizer hebt um bis zu %1$s an.</string>
+    <string name="graph_response">Frequenzgang: %1$s</string>
+    <string name="graph_transfer">Kompressorkurve von Band %1$d: Ausgangspegel über Eingangspegel</string>
+    <string name="effects_off_text">Die Effekte behalten hier ihre Einstellungen, aber solange der Effekt aus ist, spielt keiner von ihnen.</string>
+    <string name="meter_unavailable_title">Keine Pegelanzeige</string>
+    <string name="meter_unavailable_text">Dieses Gerät stellt die Pegel dessen, was es abspielt, nicht bereit.</string>
+    <string name="meter_denied_title">Die Pegelanzeige ist aus</string>
+    <string name="meter_denied_text">Sie braucht die Mikrofon-Berechtigung, die Ekval nicht hat.</string>
+    <string name="eq_channel_mode">Kanäle</string>
+    <string name="preset_load_title">%1$s laden?</string>
+    <string name="preset_load_text">Die Änderungen nach dem letzten Laden oder Speichern eines Presets gehen verloren.</string>
+    <string name="preset_load_confirm">Laden</string>
+    <string name="sync_password_lost_title">Das Synchronisierungskonto braucht das Passwort erneut</string>
+    <string name="sync_password_lost_text">Das Passwort für %1$s lässt sich auf diesem Telefon nicht mehr lesen, etwa nachdem die Displaysperre zurückgesetzt wurde. Bis es erneut eingegeben ist, wird nichts synchronisiert.</string>
+    <string name="sync_password_enter">Passwort eingeben</string>
+    <string name="sync_error_keystore">Das Passwort konnte auf diesem Telefon nicht gespeichert werden.</string>
 </resources>

@@ -31,9 +31,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
@@ -54,6 +56,10 @@ import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.service.labelRes
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.SwitchRow
+import io.github.icenux.ekval.ui.settings.startSafely
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 val BuiltInPreset.labelRes: Int
     get() = when (this) {
@@ -100,15 +106,29 @@ fun PresetPicker(viewModel: MainViewModel, modifier: Modifier = Modifier) {
     val builtIn = BuiltInPreset.entries.firstOrNull { it.id == state.id }
     val name = own?.name ?: builtIn?.let { stringResource(it.labelRes) } ?: stringResource(R.string.presets_none)
 
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf<Preset?>(null) }
-    var deleting by remember { mutableStateOf<Preset?>(null) }
+    // Ids, not presets: they survive a rotation, and a preset deleted meanwhile closes its dialog.
+    var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var loadingId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val shareTitle = stringResource(R.string.preset_share)
 
+    /** Loads [id] at once, or asks first when that would lose changes made since the last preset. */
+    fun load(id: String) {
+        open = false
+        if (state.modified) {
+            loadingId = id
+        } else {
+            loadPreset(viewModel, presets, id)
+        }
+    }
+
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box {
+        // The name takes what the buttons leave and ends with an ellipsis; the buttons keep their size.
+        Box(modifier = Modifier.weight(1f, fill = false)) {
             PickerButton(name = name, modified = state.modified, onClick = { open = true })
             DropdownMenu(
                 expanded = open,
@@ -119,8 +139,7 @@ fun PresetPicker(viewModel: MainViewModel, modifier: Modifier = Modifier) {
                 MenuSection(stringResource(R.string.presets_builtin))
                 for (preset in BuiltInPreset.entries) {
                     PresetItem(name = stringResource(preset.labelRes), active = preset.id == state.id) {
-                        open = false
-                        viewModel.loadBuiltIn(preset)
+                        load(preset.id)
                     }
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -141,21 +160,27 @@ fun PresetPicker(viewModel: MainViewModel, modifier: Modifier = Modifier) {
                             PresetActions(
                                 onRename = {
                                     open = false
-                                    renaming = preset
+                                    renamingId = preset.id
                                 },
                                 onShare = {
                                     open = false
-                                    context.startActivity(sharePresetIntent(context, preset, shareTitle))
+                                    scope.launch {
+                                        val share = withContext(Dispatchers.IO) {
+                                            sharePresetIntent(context, preset, shareTitle)
+                                        }
+                                        if (share == null || !context.startSafely(share)) {
+                                            viewModel.logEvent("preset: could not be shared")
+                                        }
+                                    }
                                 },
                                 onDelete = {
                                     open = false
-                                    deleting = preset
+                                    deletingId = preset.id
                                 }
                             )
                         }
                     ) {
-                        open = false
-                        viewModel.loadPreset(preset)
+                        load(preset.id)
                     }
                 }
             }
@@ -191,34 +216,91 @@ fun PresetPicker(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             onDismiss = { saving = false }
         )
     }
-    renaming?.let { preset ->
+    PresetDialogs(
+        viewModel = viewModel,
+        presets = presets,
+        renamingId = renamingId,
+        deletingId = deletingId,
+        loadingId = loadingId,
+        onRenamed = { renamingId = null },
+        onDeleted = { deletingId = null },
+        onLoaded = { loadingId = null }
+    )
+}
+
+/**
+ * The dialogs that rename, delete or load a preset, each open while its id is set; the callbacks
+ * close them. A preset deleted meanwhile, for example by a sync, closes its dialog.
+ */
+@Composable
+private fun PresetDialogs(
+    viewModel: MainViewModel,
+    presets: List<Preset>,
+    renamingId: String?,
+    deletingId: String?,
+    loadingId: String?,
+    onRenamed: () -> Unit,
+    onDeleted: () -> Unit,
+    onLoaded: () -> Unit
+) {
+    presets.firstOrNull { it.id == renamingId }?.let { preset ->
         NameDialog(
             title = stringResource(R.string.preset_rename),
             initial = preset.name,
             confirm = stringResource(R.string.preset_rename_confirm),
             onConfirm = {
                 viewModel.renamePreset(preset.id, it)
-                renaming = null
+                onRenamed()
             },
-            onDismiss = { renaming = null }
+            onDismiss = { onRenamed() }
         )
     }
-    deleting?.let { preset ->
+    presets.firstOrNull { it.id == deletingId }?.let { preset ->
         AlertDialog(
-            onDismissRequest = { deleting = null },
+            onDismissRequest = { onDeleted() },
             title = { Text(stringResource(R.string.preset_delete_title, preset.name)) },
             text = { Text(stringResource(R.string.preset_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deletePreset(preset.id)
-                    deleting = null
+                    onDeleted()
                 }) { Text(stringResource(R.string.preset_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { onDeleted() }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
+    loadingId?.let { id ->
+        val target = presets.firstOrNull { it.id == id }?.name
+            ?: BuiltInPreset.entries.firstOrNull { it.id == id }?.let { stringResource(it.labelRes) }
+        if (target == null) {
+            // Deleted meanwhile, for example by a sync: there is nothing left to ask about.
+            SideEffect(onLoaded)
+        } else {
+            // Like flattening: a stray tap must not lose what was changed since the last preset.
+            AlertDialog(
+                onDismissRequest = { onLoaded() },
+                title = { Text(stringResource(R.string.preset_load_title, target)) },
+                text = { Text(stringResource(R.string.preset_load_text)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onLoaded()
+                        loadPreset(viewModel, presets, id)
+                    }) { Text(stringResource(R.string.preset_load_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { onLoaded() }) { Text(stringResource(R.string.action_cancel)) }
+                }
+            )
+        }
+    }
+}
+
+/** Loads the built-in or own preset [id] onto the current output. */
+private fun loadPreset(viewModel: MainViewModel, presets: List<Preset>, id: String) {
+    BuiltInPreset.entries.firstOrNull { it.id == id }?.let(viewModel::loadBuiltIn)
+        ?: presets.firstOrNull { it.id == id }?.let(viewModel::loadPreset)
 }
 
 /** The name of the preset in use; italic with a star once the sound has changed since. */
@@ -247,7 +329,9 @@ private fun PickerButton(name: String, modified: Boolean, onClick: () -> Unit) {
                 if (modified) "$name *" else name,
                 style = MaterialTheme.typography.titleSmall,
                 fontStyle = if (modified) FontStyle.Italic else FontStyle.Normal,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
             Icon(painterResource(R.drawable.ic_arrow_drop_down), contentDescription = null)
         }
@@ -320,7 +404,7 @@ private fun EffectsBadge() {
 /** Rename, share and delete: only the user's own presets have them. */
 @Composable
 private fun PresetActions(onRename: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.preset_actions))
@@ -369,7 +453,7 @@ private fun SaveDialog(
     val nameField = @Composable {
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it.take(MAX_NAME) },
+            onValueChange = { name = it.take(Preset.MAX_NAME_LENGTH) },
             label = { Text(stringResource(R.string.preset_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -469,7 +553,7 @@ private fun NameDialog(
         text = {
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it.take(MAX_NAME) },
+                onValueChange = { name = it.take(Preset.MAX_NAME_LENGTH) },
                 label = { Text(stringResource(R.string.preset_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -479,8 +563,6 @@ private fun NameDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
-
-private const val MAX_NAME = 60
 
 /** The tint of the preset in use and of the chosen way to save. */
 private const val ACTIVE_ALPHA = 0.1f

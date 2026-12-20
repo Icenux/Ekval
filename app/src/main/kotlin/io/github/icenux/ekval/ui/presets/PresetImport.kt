@@ -43,12 +43,22 @@ fun readPresetFile(resolver: ContentResolver, uri: Uri): PresetImport = try {
     PresetImport.Invalid
 }
 
-/** Writes [preset] to the share folder and returns a share sheet for it. */
-fun sharePresetIntent(context: Context, preset: Preset, chooserTitle: String): Intent {
-    val folder = File(context.cacheDir, "shared").apply { mkdirs() }
-    folder.listFiles()?.forEach { it.delete() }
-    val file = File(folder, PresetJson.fileName(preset.name)).apply { writeText(PresetJson.encode(preset)) }
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+/**
+ * Writes [preset] to the share folder and returns a share sheet for it; null when the file could
+ * not be written. It writes a file, so it belongs off the main thread.
+ */
+fun sharePresetIntent(context: Context, preset: Preset, chooserTitle: String): Intent? {
+    val uri = try {
+        val folder = File(context.cacheDir, "shared").apply { mkdirs() }
+        folder.listFiles()?.forEach { it.delete() }
+        val file = File(folder, PresetJson.fileName(preset.name)).apply { writeText(PresetJson.encode(preset)) }
+        FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    } catch (ignored: IOException) {
+        return null
+    } catch (ignored: IllegalArgumentException) {
+        // The file provider does not cover the folder; nothing the user could change.
+        return null
+    }
     val send = Intent(Intent.ACTION_SEND)
         .setType("application/json")
         .putExtra(Intent.EXTRA_STREAM, uri)

@@ -6,11 +6,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +37,7 @@ import io.github.icenux.ekval.sync.SyncAccount
 import io.github.icenux.ekval.sync.SyncError
 import io.github.icenux.ekval.sync.WebDav
 import io.github.icenux.ekval.ui.MainViewModel
+import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SectionHeading
@@ -43,12 +46,29 @@ import io.github.icenux.ekval.ui.components.SectionHeading
 @Composable
 fun SyncSection(viewModel: MainViewModel) {
     val state by viewModel.syncState.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
     SectionHeading(stringResource(R.string.sync_title))
     SectionCard {
         val server = state.server
-        if (server == null) {
+        if (server != null && state.needsPassword) {
+            // The account is kept, but without a password that can be read nothing can sync.
+            InfoCard(
+                title = stringResource(R.string.sync_password_lost_title),
+                text = stringResource(R.string.sync_password_lost_text, server),
+                icon = R.drawable.ic_error,
+                error = true,
+                actionLabel = stringResource(R.string.sync_password_enter),
+                onAction = { editing = true },
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+            LinkRow(
+                title = stringResource(R.string.sync_remove),
+                subtitle = stringResource(R.string.sync_remove_subtitle),
+                icon = R.drawable.ic_close,
+                onClick = { removing = true }
+            )
+        } else if (server == null) {
             LinkRow(
                 title = stringResource(R.string.sync_setup),
                 subtitle = stringResource(R.string.sync_setup_subtitle),
@@ -112,9 +132,8 @@ fun SyncSection(viewModel: MainViewModel) {
             initialFolder = state.folder ?: DEFAULT_FOLDER,
             initialUser = state.user.orEmpty(),
             onTest = viewModel::testSync,
-            onSave = {
-                viewModel.saveSync(it)
-                editing = false
+            onSave = { account, onFailure ->
+                viewModel.saveSync(account) { saved -> if (saved) editing = false else onFailure() }
             },
             mustAskLocalNetwork = viewModel::mustAskLocalNetwork,
             onDismiss = { editing = false }
@@ -128,11 +147,11 @@ private fun SyncAccountDialog(
     initialFolder: String,
     initialUser: String,
     onTest: (SyncAccount, (SyncError?) -> Unit) -> Unit,
-    onSave: (SyncAccount) -> Unit,
+    onSave: (SyncAccount, onFailure: () -> Unit) -> Unit,
     mustAskLocalNetwork: (String, (Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var server by rememberSaveable { mutableStateOf(initialServer.ifEmpty { "https://" }) }
+    var server by rememberSaveable { mutableStateOf(initialServer.ifEmpty { ADDRESS_PREFIX }) }
     var folder by rememberSaveable { mutableStateOf(initialFolder) }
     var user by rememberSaveable { mutableStateOf(initialUser) }
     // The password is not kept in saved state, so it never lands in a bundle on disk.
@@ -140,6 +159,7 @@ private fun SyncAccountDialog(
     var testing by remember { mutableStateOf(false) }
     // A test's result belongs to the details it tested: editing any of them clears it.
     var result by remember(server, folder, user, password) { mutableStateOf<Result<SyncError?>?>(null) }
+    var notStored by remember(password) { mutableStateOf(false) }
     val account = SyncAccount(server.trim(), folder.trim(), user.trim(), password)
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     val askLocalNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -169,7 +189,7 @@ private fun SyncAccountDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AccountField(R.string.sync_server, server, KeyboardType.Uri) { server = it }
+                AddressField(server, account.server) { server = it }
                 AccountField(R.string.sync_folder, folder, KeyboardType.Uri) { folder = it }
                 AccountField(R.string.sync_user, user, KeyboardType.Email) { user = it }
                 OutlinedTextField(
@@ -181,40 +201,72 @@ private fun SyncAccountDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
                 )
-                val message = when {
-                    testing -> stringResource(R.string.sync_testing)
-                    result == null -> null
-                    result?.getOrNull() == null -> stringResource(R.string.sync_test_ok)
-                    else -> stringResource(result!!.getOrNull()!!.text)
-                }
-                message?.let {
-                    val failed = result?.getOrNull() != null
-                    Text(
-                        it,
-                        color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
+                OutlinedButton(
+                    enabled = complete && !testing,
+                    onClick = {
+                        testing = true
+                        result = null
+                        withLocalNetwork {
+                            onTest(account) {
+                                testing = false
+                                result = Result.success(it)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.sync_test)) }
+                DialogMessage(notStored = notStored, testing = testing, result = result)
             }
         },
         confirmButton = {
-            TextButton(enabled = complete, onClick = { withLocalNetwork { onSave(account) } }) {
+            TextButton(enabled = complete, onClick = { withLocalNetwork { onSave(account) { notStored = true } } }) {
                 Text(stringResource(R.string.sync_save))
             }
         },
         dismissButton = {
-            TextButton(enabled = complete && !testing, onClick = {
-                testing = true
-                result = null
-                withLocalNetwork {
-                    onTest(account) {
-                        testing = false
-                        result = Result.success(it)
-                    }
-                }
-            }) { Text(stringResource(R.string.sync_test)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
+    )
+}
+
+/** The server address; an address the app cannot use says so below the field. */
+@Composable
+private fun AddressField(value: String, trimmed: String, onChange: (String) -> Unit) {
+    // An untouched field holds only the prefix; that is not yet an address worth a remark.
+    val unusable = !WebDav.isHttpsAddress(trimmed) && trimmed.isNotEmpty() && trimmed != ADDRESS_PREFIX
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(R.string.sync_server)) },
+        singleLine = true,
+        isError = unusable,
+        supportingText = if (unusable) {
+            { Text(stringResource(R.string.sync_error_not_https)) }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/** What came of the last test or save in the account dialog, if anything. */
+@Composable
+private fun DialogMessage(notStored: Boolean, testing: Boolean, result: Result<SyncError?>?) {
+    val error = result?.getOrNull()
+    val message = when {
+        notStored -> stringResource(R.string.sync_error_keystore)
+        testing -> stringResource(R.string.sync_testing)
+        result == null -> null
+        error == null -> stringResource(R.string.sync_test_ok)
+        else -> stringResource(error.text)
+    } ?: return
+    val failed = notStored || error != null
+    Text(
+        message,
+        color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     )
 }
 
@@ -232,6 +284,9 @@ private fun AccountField(label: Int, value: String, type: KeyboardType, onChange
 
 /** The folder a new account syncs into. */
 private const val DEFAULT_FOLDER = "Ekval"
+
+/** What the address field of a new account starts with. */
+private const val ADDRESS_PREFIX = "https://"
 
 /** What the user reads about a failed sync. */
 val SyncError.text: Int

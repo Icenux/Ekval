@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +55,7 @@ import io.github.icenux.ekval.data.model.ThemeChoice
 import io.github.icenux.ekval.meter.canMeterLevels
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.Routes
+import io.github.icenux.ekval.ui.components.InfoCard
 import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
 import io.github.icenux.ekval.ui.components.SectionHeading
@@ -75,14 +78,14 @@ private val ThemeChoice.labelRes: Int
 @Composable
 fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var choosingLanguage by remember { mutableStateOf(false) }
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val current = settings ?: Settings()
     val systemDark = isSystemInDarkTheme()
-    var choosingPrecision by remember { mutableStateOf(false) }
-    var importResult by remember { mutableStateOf<PresetImport?>(null) }
+    var choosingPrecision by rememberSaveable { mutableStateOf(false) }
+    var importResult by rememberSaveable(stateSaver = ImportResultSaver) { mutableStateOf<ImportResult?>(null) }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.importPreset(uri) { importResult = it }
+        if (uri != null) viewModel.importPreset(uri) { importResult = ImportResult.of(it) }
     }
     // With "follow system" the card of the theme in use is marked.
     val shown = if (current.theme == ThemeChoice.SYSTEM) {
@@ -173,6 +176,12 @@ fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
                 onClick = { choosingLanguage = true }
             )
             if (choosingLanguage) LanguageDialog(onDismiss = { choosingLanguage = false })
+            LinkRow(
+                title = stringResource(R.string.backup_title),
+                subtitle = stringResource(R.string.backup_subtitle),
+                icon = R.drawable.ic_cloud,
+                onClick = { onOpen(Routes.BACKUP) }
+            )
         }
         SectionHeading(stringResource(R.string.settings_troubleshooting))
         SectionCard {
@@ -208,12 +217,6 @@ fun SettingsScreen(viewModel: MainViewModel, onOpen: (String) -> Unit) {
                 subtitle = stringResource(R.string.about_subtitle),
                 icon = R.drawable.ic_info,
                 onClick = { onOpen(Routes.ABOUT) }
-            )
-            LinkRow(
-                title = stringResource(R.string.backup_title),
-                subtitle = stringResource(R.string.backup_subtitle),
-                icon = R.drawable.ic_cloud,
-                onClick = { onOpen(Routes.BACKUP) }
             )
         }
     }
@@ -301,25 +304,43 @@ private fun ThemeCard(palette: Palette, label: String, selected: Boolean, onClic
     }
 }
 
+/**
+ * What the dialog after an import shows: the name of the added preset, or why nothing changed.
+ * Only this is kept across a rotation, not the preset itself.
+ */
+private data class ImportResult(val added: String?, val newer: Boolean) {
+    companion object {
+        fun of(result: PresetImport) = ImportResult(
+            added = (result as? PresetImport.Added)?.preset?.name,
+            newer = result == PresetImport.Newer
+        )
+    }
+}
+
+private val ImportResultSaver = Saver<ImportResult?, ArrayList<Any>>(
+    save = { result -> result?.let { arrayListOf(it.added.orEmpty(), it.added != null, it.newer) } },
+    restore = { saved -> ImportResult((saved[0] as String).takeIf { saved[1] as Boolean }, saved[2] as Boolean) }
+)
+
 /** What came of importing a preset file: where it went, or why nothing changed. */
 @Composable
-private fun ImportResultDialog(result: PresetImport, onDismiss: () -> Unit) {
-    val (title, text) = when (result) {
-        is PresetImport.Added ->
-            stringResource(R.string.preset_imported, result.preset.name) to
+private fun ImportResultDialog(result: ImportResult, onDismiss: () -> Unit) {
+    val (title, text) = when {
+        result.added != null ->
+            stringResource(R.string.preset_imported, result.added) to
                 stringResource(R.string.preset_imported_text)
 
-        PresetImport.Newer -> stringResource(R.string.preset_import_failed) to
+        result.newer -> stringResource(R.string.preset_import_failed) to
             stringResource(R.string.preset_import_newer)
 
-        PresetImport.Invalid ->
+        else ->
             stringResource(R.string.preset_import_failed) to stringResource(R.string.preset_import_invalid)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                painterResource(if (result is PresetImport.Added) R.drawable.ic_check else R.drawable.ic_error),
+                painterResource(if (result.added != null) R.drawable.ic_check else R.drawable.ic_error),
                 contentDescription = null
             )
         },
@@ -329,11 +350,16 @@ private fun ImportResultDialog(result: PresetImport, onDismiss: () -> Unit) {
     )
 }
 
-/** The level meter's switch; turning it on asks for the microphone permission the meter needs. */
+/**
+ * The level meter's switch; turning it on asks for the microphone permission the meter needs.
+ * Without the permission, after a refusal or when it was taken back, a card says why the meter is
+ * off and leads to the app's system settings, where it is granted.
+ */
 @Composable
 private fun LevelMeterSwitch(viewModel: MainViewModel, on: Boolean) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var canMeter by remember { mutableStateOf(context.canMeterLevels()) }
+    var refused by rememberSaveable { mutableStateOf(false) }
     // The permission can be taken away in the system settings; look again whenever the page returns.
     LifecycleResumeEffect(Unit) {
         canMeter = context.canMeterLevels()
@@ -341,6 +367,7 @@ private fun LevelMeterSwitch(viewModel: MainViewModel, on: Boolean) {
     }
     val askMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         canMeter = granted
+        refused = !granted
         if (granted) viewModel.updateSettings { it.copy(levelMeter = true) }
     }
     SwitchRow(
@@ -356,4 +383,14 @@ private fun LevelMeterSwitch(viewModel: MainViewModel, on: Boolean) {
         },
         icon = R.drawable.ic_graphic_eq
     )
+    if (!canMeter && (refused || on)) {
+        InfoCard(
+            title = stringResource(R.string.meter_denied_title),
+            text = stringResource(R.string.meter_denied_text),
+            icon = R.drawable.ic_graphic_eq,
+            actionLabel = stringResource(R.string.permissions_open),
+            onAction = { context.openAppSettings() },
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+    }
 }

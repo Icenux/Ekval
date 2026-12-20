@@ -131,13 +131,21 @@ private fun Context.requestTile() {
 internal fun Context.isUnrestricted(): Boolean =
     getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
-internal fun Context.startSafely(intent: Intent, fallback: Intent? = null) {
-    try {
-        startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        if (fallback != null) startActivity(fallback) else throw e
+/**
+ * Opens [intent], else [fallback]; false when neither can be opened. Some devices lack a system
+ * page or a browser, and that must never crash the app.
+ */
+internal fun Context.startSafely(intent: Intent, fallback: Intent? = null): Boolean =
+    listOfNotNull(intent, fallback).any { candidate ->
+        try {
+            startActivity(candidate)
+            true
+        } catch (ignored: ActivityNotFoundException) {
+            false
+        } catch (ignored: SecurityException) {
+            false
+        }
     }
-}
 
 /** The service notification cannot be switched off by the app; the system page of its channel can hide it. */
 private fun Context.openChannelSettings() {

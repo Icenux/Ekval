@@ -14,7 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.Settings
-import io.github.icenux.ekval.data.store.BackupFile
 import io.github.icenux.ekval.data.store.BackupJson
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.InfoCard
@@ -48,8 +47,8 @@ private enum class BackupMessage(val title: Int, val text: Int, val error: Boole
 fun BackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val current = settings ?: Settings()
-    var message by remember { mutableStateOf<BackupMessage?>(null) }
-    var pending by remember { mutableStateOf<BackupFile?>(null) }
+    var message by rememberSaveable { mutableStateOf<BackupMessage?>(null) }
+    val pending by viewModel.pendingBackup.collectAsStateWithLifecycle()
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri !=
             null
@@ -63,11 +62,7 @@ fun BackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             viewModel.readBackup(uri) { read ->
-                when (read) {
-                    is BackupRead.Ready -> pending = read.backup
-                    BackupRead.Newer -> message = BackupMessage.NEWER
-                    BackupRead.Invalid -> message = BackupMessage.INVALID
-                }
+                message = if (read == BackupRead.Newer) BackupMessage.NEWER else BackupMessage.INVALID
             }
         }
     }
@@ -124,18 +119,17 @@ fun BackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         val profiles = pluralStringResource(R.plurals.backup_profiles, backup.profiles.size, backup.profiles.size)
         val presets = pluralStringResource(R.plurals.backup_presets, backup.presets.size, backup.presets.size)
         AlertDialog(
-            onDismissRequest = { pending = null },
+            onDismissRequest = viewModel::dismissBackup,
             title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
             text = { Text(stringResource(R.string.backup_restore_confirm_text, profiles, presets)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.restoreBackup(backup)
-                    pending = null
                     message = BackupMessage.RESTORED
                 }) { Text(stringResource(R.string.backup_restore_action)) }
             },
             dismissButton = {
-                TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = viewModel::dismissBackup) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }

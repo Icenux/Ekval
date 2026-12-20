@@ -404,4 +404,20 @@
     <string name="settings_level_meter_text">Úroveň každého pásma nad ekvalizérem. Ke čtení toho, co zařízení hraje, potřebuje oprávnění k mikrofonu; nic se nenahrává ani neodesílá.</string>
     <string name="permissions_microphone">Mikrofon</string>
     <string name="permissions_microphone_detail">Jen pro měřič úrovně, který čte, co zařízení hraje. Nic se nenahrává.</string>
+    <string name="attenuator_off_explained">Předzesílení je vypnuté, zvuk proto vstupuje do ekvalizéru ve své úrovni. Ekvalizér zesiluje až o %1$s.</string>
+    <string name="graph_response">Frekvenční charakteristika: %1$s</string>
+    <string name="graph_transfer">Křivka kompresoru pro pásmo %1$d: výstupní úroveň podle vstupní</string>
+    <string name="effects_off_text">Efekty si tu drží své nastavení, ale dokud je efekt vypnutý, žádný z nich nehraje.</string>
+    <string name="meter_unavailable_title">Měřič úrovně není k dispozici</string>
+    <string name="meter_unavailable_text">Toto zařízení neposkytuje úrovně toho, co hraje.</string>
+    <string name="meter_denied_title">Měřič úrovně je vypnutý</string>
+    <string name="meter_denied_text">Potřebuje oprávnění k mikrofonu, které Ekval nemá.</string>
+    <string name="eq_channel_mode">Kanály</string>
+    <string name="preset_load_title">Načíst %1$s?</string>
+    <string name="preset_load_text">Změny od posledního načtení nebo uložení presetu se ztratí.</string>
+    <string name="preset_load_confirm">Načíst</string>
+    <string name="sync_password_lost_title">Účet synchronizace potřebuje znovu heslo</string>
+    <string name="sync_password_lost_text">Heslo pro %1$s už v tomto telefonu nejde přečíst, třeba po změně zámku obrazovky. Dokud se znovu nezadá, nic se nesynchronizuje.</string>
+    <string name="sync_password_enter">Zadat heslo</string>
+    <string name="sync_error_keystore">Heslo se v tomto telefonu nepodařilo uložit.</string>
 </resources>

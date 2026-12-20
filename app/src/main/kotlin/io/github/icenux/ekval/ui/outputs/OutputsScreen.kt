@@ -28,7 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,8 +57,8 @@ fun OutputsScreen(viewModel: MainViewModel, onOpenEq: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val active by viewModel.output.collectAsStateWithLifecycle()
     val current = settings ?: return
-    var resetting by remember { mutableStateOf<OutputType?>(null) }
-    var forgetting by remember { mutableStateOf<String?>(null) }
+    var resetting by rememberSaveable { mutableStateOf<OutputType?>(null) }
+    var forgetting by rememberSaveable { mutableStateOf<String?>(null) }
     val activeKey = active.key?.takeIf { it in current.devices }
 
     Column(
@@ -194,7 +194,7 @@ private val OutputType.hasDevices: Boolean get() = this == OutputType.BLUETOOTH 
 
 @Composable
 private fun CopyButton(sources: List<OutputType>, onCopyFrom: (OutputType) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { open = true }, enabled = sources.isNotEmpty()) {
             Text(stringResource(R.string.outputs_copy_from))

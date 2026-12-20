@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -27,6 +29,7 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -52,14 +55,19 @@ fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.
     }
 }
 
-/** A short explanation on the accent container: an icon, a title and a line of text. */
+/**
+ * A short explanation on the accent container: an icon, a title and a line of text, and with
+ * [actionLabel] a button that leads where the matter can be changed.
+ */
 @Composable
 fun InfoCard(
     title: String,
     text: String,
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int = R.drawable.ic_info,
-    error: Boolean = false
+    error: Boolean = false,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -73,6 +81,12 @@ fun InfoCard(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(text, style = MaterialTheme.typography.bodyMedium)
+                if (actionLabel != null) {
+                    TextButton(
+                        onClick = onAction,
+                        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)
+                    ) { Text(actionLabel) }
+                }
             }
         }
     }

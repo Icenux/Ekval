@@ -10,11 +10,20 @@ import io.github.icenux.ekval.data.model.ReverbRoom
 import java.util.UUID
 
 /** The effects built into Android that the app can use besides its own. */
-enum class BuiltInKind(internal val type: UUID) {
-    BASS_BOOST(AudioEffect.EFFECT_TYPE_BASS_BOOST),
-    LOUDNESS(AudioEffect.EFFECT_TYPE_LOUDNESS_ENHANCER),
-    VIRTUALIZER(AudioEffect.EFFECT_TYPE_VIRTUALIZER),
-    REVERB(AudioEffect.EFFECT_TYPE_PRESET_REVERB);
+enum class BuiltInKind {
+    BASS_BOOST,
+    LOUDNESS,
+    VIRTUALIZER,
+    REVERB;
+
+    // Read only when asked, so that the enum can be used where the platform classes are stubs.
+    internal val type: UUID
+        get() = when (this) {
+            BASS_BOOST -> AudioEffect.EFFECT_TYPE_BASS_BOOST
+            LOUDNESS -> AudioEffect.EFFECT_TYPE_LOUDNESS_ENHANCER
+            VIRTUALIZER -> AudioEffect.EFFECT_TYPE_VIRTUALIZER
+            REVERB -> AudioEffect.EFFECT_TYPE_PRESET_REVERB
+        }
 
     companion object {
         /** The kinds this device implements; the others are hidden in the app. */
@@ -29,10 +38,23 @@ enum class BuiltInKind(internal val type: UUID) {
     }
 }
 
+/** [this] without the kinds outside [kinds]: an effect the device does not have is never created. */
+fun BuiltInConfig.restrictedTo(kinds: Set<BuiltInKind>): BuiltInConfig = BuiltInConfig(
+    bassBoostStrength = bassBoostStrength.takeIf { BuiltInKind.BASS_BOOST in kinds },
+    loudnessGainMb = loudnessGainMb.takeIf { BuiltInKind.LOUDNESS in kinds },
+    virtualizerStrength = virtualizerStrength.takeIf { BuiltInKind.VIRTUALIZER in kinds },
+    reverb = reverb.takeIf { BuiltInKind.REVERB in kinds }
+)
+
 /** The built-in effects on one audio session. */
 interface BuiltInSession {
-    /** Creates, sets or releases each effect as [config] says; [active] false turns them all off. */
-    fun apply(config: BuiltInConfig, active: Boolean)
+    /**
+     * Creates, sets or releases each effect as [config] says; [active] false turns them all off.
+     * Only values that changed reach the platform. A kind the platform refused is tried again
+     * when its value changes or when [retryRefused] is true. Returns the kinds refused by this
+     * call, empty when nothing new was refused.
+     */
+    fun apply(config: BuiltInConfig, active: Boolean, retryRefused: Boolean): Set<BuiltInKind>
 
     /** The kinds the platform refused on this session. */
     val failed: Set<BuiltInKind>
@@ -44,86 +66,113 @@ fun interface BuiltInFactory {
     fun create(session: Int): BuiltInSession
 }
 
-/** [BuiltInSession] on the platform classes. An effect the platform refuses is left out. */
-class PlatformBuiltIns(private val session: Int) : BuiltInSession {
-    private var bassBoost: BassBoost? = null
-    private var loudness: LoudnessEnhancer? = null
-    private var virtualizer: Virtualizer? = null
-    private var reverb: PresetReverb? = null
-    private val refused = HashSet<BuiltInKind>()
+/**
+ * One built-in effect on one session: created when it is switched on, told only values that
+ * changed, released when it is switched off or the platform fails it.
+ */
+internal class BuiltInSlot<E : Any, V : Any>(
+    private val create: () -> E,
+    private val set: (E, V) -> Unit,
+    private val release: (E) -> Unit
+) {
+    private var effect: E? = null
+    private var sent: V? = null
+    private var refusedValue: V? = null
 
-    override val failed: Set<BuiltInKind> get() = refused.toSet()
+    val refused: Boolean get() = refusedValue != null
 
-    override fun apply(config: BuiltInConfig, active: Boolean) {
-        val wanted = if (active) config else BuiltInConfig()
-        bassBoost =
-            sync(BuiltInKind.BASS_BOOST, bassBoost, wanted.bassBoostStrength, { BassBoost(PRIORITY, session) }) {
-                    effect,
-                    strength
-                ->
-                effect.setStrength(strength)
-            }
-        loudness = sync(BuiltInKind.LOUDNESS, loudness, wanted.loudnessGainMb, { LoudnessEnhancer(session) }) {
-                effect,
-                gain
-            ->
-            effect.setTargetGain(gain)
-        }
-        virtualizer = sync(
-            BuiltInKind.VIRTUALIZER,
-            virtualizer,
-            wanted.virtualizerStrength,
-            { Virtualizer(PRIORITY, session) }
-        ) { effect, strength -> effect.setStrength(strength) }
-        reverb = sync(BuiltInKind.REVERB, reverb, wanted.reverb, { PresetReverb(PRIORITY, session) }) { effect, room ->
-            effect.preset = presetOf(room)
-        }
-    }
-
-    private fun <E : AudioEffect, V> sync(
-        kind: BuiltInKind,
-        current: E?,
-        value: V?,
-        create: () -> E,
-        set: (E, V) -> Unit
-    ): E? {
+    /** Brings the effect to [value], null meaning off; returns true when the platform refused. */
+    fun sync(value: V?, retryRefused: Boolean): Boolean {
         if (value == null) {
-            current?.let(::quietRelease)
-            refused.remove(kind)
-            return null
+            drop()
+            refusedValue = null
+            return false
         }
+        val current = effect
+        if (current != null && value == sent) return false
+        if (current == null && value == refusedValue && !retryRefused) return false
+        var created: E? = null
         @Suppress("TooGenericExceptionCaught", "SwallowedException")
         return try {
-            val effect = current ?: create()
-            set(effect, value)
-            if (!effect.enabled) effect.enabled = true
-            refused.remove(kind)
-            effect
+            val target = current ?: create().also { created = it }
+            set(target, value)
+            effect = target
+            sent = value
+            refusedValue = null
+            false
         } catch (e: RuntimeException) {
-            current?.let(::quietRelease)
-            refused.add(kind)
-            null
+            // A new effect that could not be set is attached all the same: release it too.
+            (created ?: current)?.let(release)
+            effect = null
+            sent = null
+            refusedValue = value
+            true
         }
     }
 
-    private fun quietRelease(effect: AudioEffect) {
-        try {
-            effect.release()
-        } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: RuntimeException) {
-            // Already gone.
+    fun drop() {
+        effect?.let(release)
+        effect = null
+        sent = null
+    }
+}
+
+/** [BuiltInSession] on the platform classes. An effect the platform refuses is left out. */
+class PlatformBuiltIns(private val session: Int) : BuiltInSession {
+    private val bassBoost = BuiltInSlot({ BassBoost(PRIORITY, session) }, { effect, strength: Short ->
+        effect.setStrength(strength)
+        switchOn(effect)
+    }, ::quietRelease)
+    private val loudness = BuiltInSlot({ LoudnessEnhancer(session) }, { effect, gain: Int ->
+        effect.setTargetGain(gain)
+        switchOn(effect)
+    }, ::quietRelease)
+    private val virtualizer = BuiltInSlot({ Virtualizer(PRIORITY, session) }, { effect, strength: Short ->
+        effect.setStrength(strength)
+        switchOn(effect)
+    }, ::quietRelease)
+    private val reverb = BuiltInSlot({ PresetReverb(PRIORITY, session) }, { effect, room: ReverbRoom ->
+        effect.preset = presetOf(room)
+        switchOn(effect)
+    }, ::quietRelease)
+
+    private val slots: Map<BuiltInKind, BuiltInSlot<*, *>> = mapOf(
+        BuiltInKind.BASS_BOOST to bassBoost,
+        BuiltInKind.LOUDNESS to loudness,
+        BuiltInKind.VIRTUALIZER to virtualizer,
+        BuiltInKind.REVERB to reverb
+    )
+
+    override val failed: Set<BuiltInKind> get() = slots.filterValues { it.refused }.keys
+
+    override fun apply(config: BuiltInConfig, active: Boolean, retryRefused: Boolean): Set<BuiltInKind> {
+        val wanted = if (active) config else BuiltInConfig()
+        return buildSet {
+            if (bassBoost.sync(wanted.bassBoostStrength, retryRefused)) add(BuiltInKind.BASS_BOOST)
+            if (loudness.sync(wanted.loudnessGainMb, retryRefused)) add(BuiltInKind.LOUDNESS)
+            if (virtualizer.sync(wanted.virtualizerStrength, retryRefused)) add(BuiltInKind.VIRTUALIZER)
+            if (reverb.sync(wanted.reverb, retryRefused)) add(BuiltInKind.REVERB)
         }
     }
 
     override fun release() {
-        listOfNotNull(bassBoost, loudness, virtualizer, reverb).forEach(::quietRelease)
-        bassBoost = null
-        loudness = null
-        virtualizer = null
-        reverb = null
+        slots.values.forEach { it.drop() }
     }
 
     private companion object {
         const val PRIORITY = 100
+
+        fun switchOn(effect: AudioEffect) {
+            if (!effect.enabled) effect.enabled = true
+        }
+
+        fun quietRelease(effect: AudioEffect) {
+            try {
+                effect.release()
+            } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: RuntimeException) {
+                // Already gone.
+            }
+        }
 
         fun presetOf(room: ReverbRoom): Short = when (room) {
             ReverbRoom.SMALL_ROOM -> PresetReverb.PRESET_SMALLROOM

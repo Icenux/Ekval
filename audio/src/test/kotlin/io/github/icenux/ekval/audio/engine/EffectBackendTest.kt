@@ -1,9 +1,13 @@
 package io.github.icenux.ekval.audio.engine
 
+import io.github.icenux.ekval.audio.dsp.BuiltInConfig
 import io.github.icenux.ekval.audio.dsp.EngineSpec
 import io.github.icenux.ekval.audio.dsp.LimiterConfig
 import io.github.icenux.ekval.audio.dsp.composeEngineConfig
+import io.github.icenux.ekval.data.model.BassBoost
+import io.github.icenux.ekval.data.model.Effects
 import io.github.icenux.ekval.data.model.EqNode
+import io.github.icenux.ekval.data.model.Loudness
 import io.github.icenux.ekval.data.model.PostEq
 import io.github.icenux.ekval.data.model.Profile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,11 +93,83 @@ class EffectBackendTest {
         fun live(session: Int): FakeEffect = created.last { it.session == session && !it.released }
     }
 
+    /** A built-in effect as the platform would hand it out. */
+    private class FakeHandle {
+        val values = ArrayList<Any>()
+        var released = false
+    }
+
+    /** The platform's built-in effects: refuses to create the first [refusals] and can fail a set. */
+    private class FakeBuiltIns : BuiltInFactory {
+        val handles = ArrayList<FakeHandle>()
+        var refusals = 0
+        var creations = 0
+        var failNextSet = false
+
+        private fun create(): FakeHandle {
+            creations++
+            if (refusals > 0) {
+                refusals--
+                error("Cannot initialize effect engine Error: -3")
+            }
+            return FakeHandle().also { handles.add(it) }
+        }
+
+        private fun set(handle: FakeHandle, value: Any) {
+            if (failNextSet) {
+                failNextSet = false
+                error("effect died")
+            }
+            handle.values.add(value)
+        }
+
+        override fun create(session: Int): BuiltInSession = object : BuiltInSession {
+            val bass = BuiltInSlot(::create, { handle, value: Short -> set(handle, value) }) { it.released = true }
+            val loudness = BuiltInSlot(::create, { handle, value: Int -> set(handle, value) }) { it.released = true }
+
+            override val failed: Set<BuiltInKind>
+                get() = buildSet {
+                    if (bass.refused) add(BuiltInKind.BASS_BOOST)
+                    if (loudness.refused) add(BuiltInKind.LOUDNESS)
+                }
+
+            override fun apply(config: BuiltInConfig, active: Boolean, retryRefused: Boolean) = buildSet {
+                val wanted = if (active) config else BuiltInConfig()
+                if (bass.sync(wanted.bassBoostStrength, retryRefused)) add(BuiltInKind.BASS_BOOST)
+                if (loudness.sync(wanted.loudnessGainMb, retryRefused)) add(BuiltInKind.LOUDNESS)
+            }
+
+            override fun release() {
+                bass.drop()
+                loudness.drop()
+            }
+        }
+
+        fun live(): List<FakeHandle> = handles.filter { !it.released }
+    }
+
     private val spec = EngineSpec(sampleRate = 48_000, frameDurationMs = 40f)
     private val flat = composeEngineConfig(Profile(), spec)
     private val boosted = composeEngineConfig(Profile(postEq = PostEq(left = listOf(EqNode(1000.0, 6.0)))), spec)
 
     private fun TestScope.backend(factory: FakeFactory) = EffectBackend(factory, backgroundScope)
+
+    private fun TestScope.backend(
+        factory: FakeFactory,
+        builtIns: FakeBuiltIns,
+        supported: Set<BuiltInKind> = BuiltInKind.entries.toSet()
+    ) = EffectBackend(factory, backgroundScope, builtIns) { supported }
+
+    private fun withBuiltIns(bassStrength: Int = 50, eq: Double = 0.0) = composeEngineConfig(
+        Profile(
+            postEq = PostEq(left = listOf(EqNode(1000.0, eq))),
+            effects = Effects(
+                bassBoost = BassBoost(enabled = true, strength = bassStrength),
+                loudness = Loudness(enabled = true, gainDb = 3.0)
+            )
+        ),
+        spec
+    )
 
     @Test
     fun nothingHappensUntilBothConfigAndSessionsAreKnown() = runTest {
@@ -197,7 +273,7 @@ class EffectBackendTest {
         runCurrent()
         assertTrue(first.released)
         assertEquals(setOf(2, 3), backend.state.value.sessions.keys)
-        backend.release()
+        backend.setSessions(emptySet())
         runCurrent()
         assertTrue(factory.created.all { it.released })
         assertTrue(backend.state.value.sessions.isEmpty())
@@ -311,5 +387,146 @@ class EffectBackendTest {
         val effect = factory.live(7)
         assertEquals(boosted.bandCount * 2, effect.bands.size)
         assertEquals(boosted.inputGainDb[0], effect.inputGain[0])
+    }
+
+    @Test
+    fun builtInEffectsAreSentOnlyWhatChanged() = runTest {
+        val builtIns = FakeBuiltIns()
+        val backend = backend(FakeFactory(), builtIns)
+        backend.setSessions(setOf(7))
+        backend.update(withBuiltIns(), active = true)
+        runCurrent()
+        assertEquals(2, builtIns.live().size)
+        val (bass, loudness) = builtIns.live()
+        assertEquals(listOf<Any>(500.toShort()), bass.values)
+        assertEquals(listOf<Any>(300), loudness.values)
+        // A band drag changes nothing the built-in effects play.
+        backend.update(withBuiltIns(eq = 4.0), active = true)
+        runCurrent()
+        assertEquals(1, bass.values.size)
+        assertEquals(1, loudness.values.size)
+        backend.update(withBuiltIns(bassStrength = 70, eq = 4.0), active = true)
+        runCurrent()
+        assertEquals(listOf<Any>(500.toShort(), 700.toShort()), bass.values)
+        assertEquals(1, loudness.values.size)
+        assertEquals(2, builtIns.creations)
+    }
+
+    @Test
+    fun aRefusedBuiltInEffectIsRetriedWithAGrowingDelay() = runTest {
+        val builtIns = FakeBuiltIns().apply { refusals = 3 }
+        val backend = backend(FakeFactory(), builtIns, supported = setOf(BuiltInKind.BASS_BOOST))
+        backend.setSessions(setOf(7))
+        backend.update(withBuiltIns(), active = true)
+        runCurrent()
+        assertEquals(setOf(BuiltInKind.BASS_BOOST), backend.state.value.refusedBuiltIns)
+        // A change elsewhere does not count as a retry.
+        backend.update(withBuiltIns(eq = 2.0), active = true)
+        runCurrent()
+        assertEquals(1, builtIns.creations)
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(2, builtIns.creations)
+        // The second attempt ran at 500 ms, so the third is due at 1500 ms.
+        advanceTimeBy(998)
+        runCurrent()
+        assertEquals(2, builtIns.creations)
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(3, builtIns.creations)
+        advanceTimeBy(2001)
+        runCurrent()
+        assertEquals(4, builtIns.creations)
+        assertTrue(backend.state.value.refusedBuiltIns.isEmpty())
+        assertEquals(listOf<Any>(500.toShort()), builtIns.live().single().values)
+    }
+
+    @Test
+    fun aBuiltInEffectThatIsAlwaysRefusedIsGivenUp() = runTest {
+        val builtIns = FakeBuiltIns().apply { refusals = Int.MAX_VALUE }
+        val backend = backend(FakeFactory(), builtIns, supported = setOf(BuiltInKind.BASS_BOOST))
+        backend.setSessions(setOf(7))
+        backend.update(withBuiltIns(), active = true)
+        runCurrent()
+        advanceTimeBy(60 * 60 * 1000L)
+        runCurrent()
+        assertEquals(EffectBackend.MAX_BUILT_IN_ATTEMPTS, builtIns.creations)
+        assertEquals(setOf(BuiltInKind.BASS_BOOST), backend.state.value.refusedBuiltIns)
+        // A new value is still tried at once.
+        backend.update(withBuiltIns(bassStrength = 80), active = true)
+        runCurrent()
+        assertEquals(EffectBackend.MAX_BUILT_IN_ATTEMPTS + 1, builtIns.creations)
+    }
+
+    @Test
+    fun aBuiltInEffectThatFailsBeingSetIsReleased() = runTest {
+        val builtIns = FakeBuiltIns().apply { failNextSet = true }
+        val backend = backend(FakeFactory(), builtIns, supported = setOf(BuiltInKind.BASS_BOOST))
+        backend.setSessions(setOf(7))
+        backend.update(withBuiltIns(), active = true)
+        runCurrent()
+        assertEquals(1, builtIns.handles.size)
+        assertTrue(builtIns.handles.single().released)
+        assertEquals(setOf(BuiltInKind.BASS_BOOST), backend.state.value.refusedBuiltIns)
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(1, builtIns.live().size)
+        assertTrue(backend.state.value.refusedBuiltIns.isEmpty())
+    }
+
+    @Test
+    fun builtInEffectsTheDeviceLacksAreNeverCreated() = runTest {
+        val builtIns = FakeBuiltIns()
+        val backend = backend(FakeFactory(), builtIns, supported = emptySet())
+        backend.setSessions(setOf(7))
+        backend.update(withBuiltIns(), active = true)
+        runCurrent()
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(0, builtIns.creations)
+        assertTrue(backend.state.value.refusedBuiltIns.isEmpty())
+    }
+
+    @Test
+    fun builtInEffectsAreReleasedWithTheirSession() = runTest {
+        val builtIns = FakeBuiltIns()
+        val backend = backend(FakeFactory(), builtIns)
+        backend.setSessions(setOf(7))
+        backend.update(withBuiltIns(), active = true)
+        runCurrent()
+        backend.setSessions(emptySet())
+        runCurrent()
+        assertTrue(builtIns.live().isEmpty())
+    }
+
+    @Test
+    fun anUnexpectedErrorDoesNotStopTheEngine() = runTest {
+        var throwChecked = true
+        val factory = FakeFactory()
+        val failing = EngineEffectFactory { session, shape ->
+            if (throwChecked) {
+                throwChecked = false
+                throw java.io.IOException("http://example.invalid/secret")
+            }
+            factory.create(session, shape)
+        }
+        val backend = EffectBackend(failing, backgroundScope)
+        backend.setSessions(setOf(7))
+        backend.update(flat, active = true)
+        runCurrent()
+        assertEquals("IOException", backend.state.value.lastError)
+        backend.update(boosted, active = true)
+        runCurrent()
+        assertEquals(mapOf(7 to SessionStatus.ATTACHED), backend.state.value.sessions)
+    }
+
+    @Test
+    fun theLastErrorNamesOnlyTheKind() = runTest {
+        val factory = FakeFactory().apply { failures = 1 }
+        val backend = backend(factory)
+        backend.setSessions(setOf(7))
+        backend.update(flat, active = true)
+        runCurrent()
+        assertEquals("IllegalStateException", backend.state.value.lastError)
     }
 }

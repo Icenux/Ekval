@@ -85,7 +85,7 @@ class ResponseSignalTest {
         try {
             playSignal(track, sampleRate, tones)
         } finally {
-            backend.release()
+            backend.setSessions(emptySet())
             waitUntil { backend.state.value.sessions.isEmpty() }
             scope.cancel()
             track.release()

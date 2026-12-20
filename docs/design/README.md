@@ -23,7 +23,6 @@ Common to most mockups: the bottom bar says Devices where the app has Outputs, t
 | `efekty-seznam.png`, `mapa-navigace.png` | Effects list, navigation map | #16 | The map shows a first-run wizard, an ADB step, the headphone catalog, AutoEq and a Devices tab; the app has none of them and an Outputs tab. |
 | `sluzba.png` | Service and startup | #9 | |
 | `presety.png` | Presets, save preset | #21 | The app has no presets page: presets are in a menu at the top of the equalizer, import is in Settings. |
-| `zaloha.png` | Backup and sync, WebDAV, export | #22 | The export has no choice of devices; device names are never in exported files. |
 | `kompresor.png` | Compressor simple and advanced, dynamic EQ | #23 | Dynamic EQ bands can only cut, not boost. |
 | `bass-boost.png` | Bass Boost | #24 | |
 | `bass-tuner.png` | Bass Tuner | #25 | |

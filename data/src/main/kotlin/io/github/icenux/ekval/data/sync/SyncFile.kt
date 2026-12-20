@@ -4,8 +4,9 @@ import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.model.sanitized
 import io.github.icenux.ekval.data.store.SettingsJson
-import io.github.icenux.ekval.data.store.parseTagged
+import io.github.icenux.ekval.data.store.decodeTagged
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
@@ -22,6 +23,14 @@ data class SyncFile(
     val changes: Map<String, Long> = emptyMap(),
     val removed: Map<String, Long> = emptyMap()
 ) {
+    /**
+     * Holds the same items with the same times as [other]. The order of the presets does not
+     * count: every phone keeps its own, and comparing it would make two phones rewrite the file
+     * on every sync.
+     */
+    fun sameItemsAs(other: SyncFile): Boolean =
+        copy(presets = presets.sortedBy { it.id }) == other.copy(presets = other.presets.sortedBy { it.id })
+
     companion object {
         const val KIND = "ekval-sync"
 
@@ -35,15 +44,17 @@ data class SyncFile(
         fun encode(file: SyncFile): String = SettingsJson.format.encodeToString(serializer(), file)
 
         /**
+         * The file with its values brought within what the app can set ([Profile.sanitized]).
+         *
          * @throws io.github.icenux.ekval.data.store.NewerSchemaException when a newer app wrote it
          * @throws SerializationException when the text is not an Ekval sync file
          */
-        fun decode(text: String): SyncFile {
-            val tree = parseTagged(text, KIND)
-            return try {
-                SettingsJson.format.decodeFromJsonElement(serializer(), tree)
-            } catch (e: IllegalArgumentException) {
-                throw SerializationException("sync file does not match the schema", e)
+        fun decode(text: String): SyncFile = decodeTagged(text, KIND) { tree ->
+            SettingsJson.format.decodeFromJsonElement(serializer(), tree).let { file ->
+                file.copy(
+                    profiles = file.profiles.mapValues { it.value.sanitized() },
+                    presets = file.presets.map { it.sanitized() }
+                )
             }
         }
     }

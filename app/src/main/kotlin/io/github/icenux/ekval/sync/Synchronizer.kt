@@ -31,7 +31,7 @@ class Synchronizer(private val store: SettingsStore, private val server: WebDav)
             val remote = server.read()
             val remoteFile = remote?.let { SyncFile.decode(it.text) } ?: SyncFile()
             val merged = SyncFile.of(store.replace { it.mergedWith(remoteFile) })
-            if (remote != null && merged == remoteFile) return true
+            if (remote != null && merged.sameItemsAs(remoteFile)) return true
             if (server.write(SyncFile.encode(merged), remote)) return true
         }
         return false

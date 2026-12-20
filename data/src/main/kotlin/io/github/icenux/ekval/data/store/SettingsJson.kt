@@ -1,6 +1,7 @@
 package io.github.icenux.ekval.data.store
 
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.model.sanitized
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -22,7 +23,8 @@ object SettingsJson {
         format.encodeToString(Settings.serializer(), settings.copy(schemaVersion = Settings.CURRENT_SCHEMA))
 
     /**
-     * Reads settings written by this or an older version of the app.
+     * Reads settings written by this or an older version of the app, with the values of profiles
+     * and presets brought within what the app can set.
      *
      * @throws NewerSchemaException when the text comes from a newer version
      * @throws SerializationException when the text is not valid settings
@@ -32,7 +34,9 @@ object SettingsJson {
         val version = versionOf(tree)
         if (version > Settings.CURRENT_SCHEMA) throw NewerSchemaException(version)
         return try {
-            format.decodeFromJsonElement(Settings.serializer(), tree).copy(schemaVersion = Settings.CURRENT_SCHEMA)
+            format.decodeFromJsonElement(Settings.serializer(), tree)
+                .copy(schemaVersion = Settings.CURRENT_SCHEMA)
+                .sanitized()
         } catch (e: IllegalArgumentException) {
             throw SerializationException("settings do not match the schema", e)
         }

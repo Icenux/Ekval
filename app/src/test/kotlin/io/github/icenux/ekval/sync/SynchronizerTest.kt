@@ -1,6 +1,7 @@
 package io.github.icenux.ekval.sync
 
 import io.github.icenux.ekval.data.model.OutputType
+import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.store.SettingsStore
 import io.github.icenux.ekval.data.sync.SyncFile
@@ -117,5 +118,25 @@ class SynchronizerTest {
                 WebDav(account)
             }.exceptionOrNull()?.let { (it as WebDavException).error }
         )
+    }
+
+    @Test
+    fun presetsInAnotherOrderThanOnTheServerAreNotWrittenAgain() = runTest {
+        val store = store(backgroundScope, 100)
+        val first = Preset("1", "One", Profile())
+        val second = Preset("2", "Two", Profile(balance = 0.1))
+        store.update { it.copy(presets = listOf(second, first)) }
+        val remote = SyncFile.of(store.settings.first()).let { it.copy(presets = it.presets.reversed()) }
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                body = SyncFile.encode(remote),
+                headers = okhttp3.Headers.headersOf("ETag", "\"v1\"")
+            )
+        )
+
+        assertNull(Synchronizer(store, webDav()).run())
+
+        assertEquals(1, server.requestCount)
     }
 }

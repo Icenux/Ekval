@@ -48,6 +48,9 @@ data class PostEq(
     fun flattened(): PostEq = copy(left = emptyList(), right = emptyList())
 
     companion object {
+        /** A band is raised or lowered by at most this much, in the editor and in what plays. */
+        const val MAX_GAIN_DB = 12.0
+
         private const val EDGE_LOW_HZ = 20.0
         private const val EDGE_HIGH_HZ = 20_000.0
 

@@ -4,6 +4,7 @@ import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.model.sanitized
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
@@ -40,17 +41,18 @@ object BackupJson {
     )
 
     /**
-     * Reads a backup written by this or an older version of the app.
+     * Reads a backup written by this or an older version of the app, with its values brought
+     * within what the app can set ([sanitized]).
      *
      * @throws NewerSchemaException when the file comes from a newer version
      * @throws SerializationException when the text is not an Ekval backup
      */
-    fun decode(text: String): BackupFile {
-        val tree = parseTagged(text, BackupFile.KIND)
-        return try {
-            SettingsJson.format.decodeFromJsonElement(BackupFile.serializer(), tree)
-        } catch (e: IllegalArgumentException) {
-            throw SerializationException("backup does not match the schema", e)
+    fun decode(text: String): BackupFile = decodeTagged(text, BackupFile.KIND) { tree ->
+        SettingsJson.format.decodeFromJsonElement(BackupFile.serializer(), tree).let { backup ->
+            backup.copy(
+                profiles = backup.profiles.mapValues { it.value.sanitized() },
+                presets = backup.presets.map { it.sanitized() }
+            )
         }
     }
 

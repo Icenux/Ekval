@@ -2,6 +2,7 @@ package io.github.icenux.ekval.data.store
 
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Settings
+import io.github.icenux.ekval.data.model.sanitized
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
@@ -22,18 +23,14 @@ object PresetJson {
         SettingsJson.format.encodeToString(PresetFile.serializer(), PresetFile(preset = preset))
 
     /**
-     * Reads a preset written by this or an older version of the app.
+     * Reads a preset written by this or an older version of the app, with its values brought
+     * within what the app can set ([sanitized]).
      *
      * @throws NewerSchemaException when the file comes from a newer version
      * @throws SerializationException when the text is not an Ekval preset
      */
-    fun decode(text: String): Preset {
-        val tree = parseTagged(text, PresetFile.KIND)
-        return try {
-            SettingsJson.format.decodeFromJsonElement(PresetFile.serializer(), tree).preset
-        } catch (e: IllegalArgumentException) {
-            throw SerializationException("preset does not match the schema", e)
-        }
+    fun decode(text: String): Preset = decodeTagged(text, PresetFile.KIND) {
+        SettingsJson.format.decodeFromJsonElement(PresetFile.serializer(), it).preset.sanitized()
     }
 
     /** A file name for [name] that every system accepts. */

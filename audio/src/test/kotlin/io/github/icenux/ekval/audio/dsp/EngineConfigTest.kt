@@ -133,4 +133,25 @@ class EngineConfigTest {
         assertEquals(2f, config.limiter.attackMs, 0f)
         assertEquals(80f, config.limiter.releaseMs, 0f)
     }
+
+    @Test
+    fun noStoredGainPlaysBeyondTheEditorsRange() {
+        val profile = Profile(
+            postEq = PostEq(left = listOf(EqNode(1_000.0, 60.0), EqNode(4_000.0, Double.NaN))),
+            attenuator = Attenuator(enabled = false),
+            limiter = Limiter(enabled = false)
+        )
+        val config = composeEngineConfig(profile, spec)
+        config.postEqDb.forEach { channel ->
+            channel.forEach { assertTrue("gain $it", it.isFinite() && it <= PostEq.MAX_GAIN_DB.toFloat() + 1e-3f) }
+        }
+        assertEquals(PostEq.MAX_GAIN_DB, config.postEqDb[0].max().toDouble(), 0.05)
+    }
+
+    @Test
+    fun aPreampThatIsNotANumberLeavesTheSoundAlone() {
+        val profile = Profile(attenuator = Attenuator(automatic = false, manualDb = Double.NaN))
+        val config = composeEngineConfig(profile, spec)
+        assertArrayEquals(floatArrayOf(0f, 0f), config.inputGainDb, 0f)
+    }
 }

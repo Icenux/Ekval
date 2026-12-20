@@ -6,6 +6,7 @@ import io.github.icenux.ekval.data.model.Effects
 import io.github.icenux.ekval.data.model.Loudness
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.model.ReverbRoom
+import io.github.icenux.ekval.data.model.sanitized
 import kotlin.math.abs
 import kotlin.math.log10
 
@@ -111,16 +112,20 @@ fun balanceDb(balance: Double): DoubleArray {
 }
 
 /**
- * Turns a profile into effect parameters.
+ * Turns a profile into effect parameters; values out of range are first brought within it
+ * ([sanitized]).
  *
  * [extraPostEq] is the sum of the effects that share the post-EQ stage with the user's EQ.
  */
 fun composeEngineConfig(
-    profile: Profile,
+    stored: Profile,
     spec: EngineSpec,
     extraPostEq: Response = Response.Flat,
     listening: Listening = Listening.Full
 ): EngineConfig {
+    // Stored values may come from a file or a server: no band plays beyond the editor's range and
+    // no number that is not finite reaches the effect.
+    val profile = stored.sanitized()
     val layout = spec.layout
     val cutoffs = FloatArray(layout.bandCount) { layout.cutoffHz(it) }
     val effects = profile.effects

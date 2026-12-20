@@ -13,7 +13,7 @@ import kotlin.math.roundToLong
 
 /** Limits of the EQ editor. */
 object EqLimits {
-    const val MAX_GAIN_DB = 12.0
+    const val MAX_GAIN_DB = PostEq.MAX_GAIN_DB
     private const val SIGNIFICANT_DIGITS = 3
     private const val GAIN_STEPS_PER_DB = 10.0
 

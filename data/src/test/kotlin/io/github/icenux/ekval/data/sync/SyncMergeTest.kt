@@ -88,4 +88,16 @@ class SyncMergeTest {
         assertNull(SyncKey.outputOf("preset:x"))
         assertEquals(OutputType.BLUETOOTH, SyncKey.outputOf(bluetooth))
     }
+
+    @Test
+    fun theOrderOfThePresetsDoesNotMakeTwoFilesDiffer() {
+        val first = Preset("1", "One", Profile())
+        val second = Preset("2", "Two", Profile())
+        val changes = mapOf(SyncKey.preset("1") to 100L, SyncKey.preset("2") to 100L)
+        val here = SyncFile(presets = listOf(first, second), changes = changes)
+        val there = SyncFile(presets = listOf(second, first), changes = changes)
+        assertTrue(here.sameItemsAs(there))
+        assertFalse(here.sameItemsAs(there.copy(presets = listOf(second))))
+        assertFalse(here.sameItemsAs(there.copy(changes = changes + (SyncKey.preset("1") to 101L))))
+    }
 }

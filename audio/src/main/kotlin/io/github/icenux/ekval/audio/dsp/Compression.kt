@@ -50,15 +50,16 @@ fun compressorBands(compressor: Compressor): List<CompressorBand> = if (compress
     List(Compressor.BAND_COUNT) { presetBand(compressor.preset, compressor.strength) }
 }
 
-/** Over this much above the threshold the dynamic EQ reaches its full gain. */
+/** This far above the threshold a dynamic band cuts by its set gain. */
 private const val DYNAMIC_RANGE_DB = 12.0
 
 /** The steepest ratio: a dynamic band at full cut, nearly a limiter. */
 private const val STEEPEST_RATIO = 50.0
 
 /**
- * A dynamic EQ band as a compressor: it lowers by up to |gain| once the signal is
- * [DYNAMIC_RANGE_DB] above the threshold.
+ * A dynamic EQ band as a plain compressor band. Its ratio makes it cut by |gain| when the signal
+ * is [DYNAMIC_RANGE_DB] above the threshold; louder signals are cut further, in proportion, because
+ * the platform's band compressor has no way to stop at a set cut.
  */
 fun dynamicBand(band: DynamicBand): CompressorBand {
     val cut = abs(band.gainDb.coerceAtMost(0.0)).coerceAtMost(DYNAMIC_RANGE_DB)

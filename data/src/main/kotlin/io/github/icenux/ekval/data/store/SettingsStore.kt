@@ -44,8 +44,12 @@ class SettingsStore internal constructor(
     suspend fun update(transform: (Settings) -> Settings): Settings =
         store.updateData { before -> transform(before).stampedSince(before, clock()) }
 
-    /** Replaces the settings as they are, with the times they carry; for merging a sync. */
-    suspend fun replace(transform: (Settings) -> Settings): Settings = store.updateData { transform(it) }
+    /**
+     * Replaces the settings as they are, with the times they carry; for merging a sync. [transform]
+     * gets the time of the clock that stamps the changes.
+     */
+    suspend fun replace(transform: (Settings, now: Long) -> Settings): Settings =
+        store.updateData { transform(it, clock()) }
 
     companion object {
         const val FILE_NAME = "settings.json"

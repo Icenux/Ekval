@@ -4,6 +4,7 @@ import io.github.icenux.ekval.data.model.OutputType
 import io.github.icenux.ekval.data.model.Preset
 import io.github.icenux.ekval.data.model.Profile
 import io.github.icenux.ekval.data.store.SettingsStore
+import io.github.icenux.ekval.data.sync.DELETION_KEPT_MS
 import io.github.icenux.ekval.data.sync.SyncFile
 import io.github.icenux.ekval.data.sync.SyncKey
 import java.nio.file.Files
@@ -14,6 +15,7 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -33,6 +35,9 @@ class SynchronizerTest {
 
     private fun store(scope: kotlinx.coroutines.CoroutineScope, now: Long) =
         SettingsStore.create(Files.createTempDirectory("sync").resolve("settings.json").toFile(), scope) { now }
+
+    private fun served(file: SyncFile, etag: String) =
+        MockResponse(code = 200, body = SyncFile.encode(file), headers = okhttp3.Headers.headersOf("ETag", "\"$etag\""))
 
     @Test
     fun theFirstSyncUploadsTheLocalProfiles() = runTest {
@@ -101,6 +106,32 @@ class SynchronizerTest {
         assertEquals("\"v2\"", put.headers["If-Match"])
         val uploaded = SyncFile.decode(put.body!!.utf8())
         assertEquals(setOf(OutputType.SPEAKER, OutputType.BLUETOOTH), uploaded.profiles.keys)
+    }
+
+    @Test
+    fun expiredDeletionRecordsAreUploadedOnceWithoutThemAndThenTheSyncConverges() = runTest {
+        val now = 10 * DELETION_KEPT_MS
+        val store = store(backgroundScope, now)
+        store.replace { settings, _ -> settings.copy(removed = mapOf(SyncKey.preset("old") to 1L)) }
+        val expired = SyncFile(removed = mapOf(SyncKey.preset("gone") to 2L, SyncKey.profile(OutputType.USB) to 3L))
+        server.enqueue(served(expired, "v1"))
+        server.enqueue(MockResponse(code = 204))
+
+        assertNull(Synchronizer(store, webDav()).run())
+
+        assertEquals("GET", server.takeRequest().method)
+        val put = server.takeRequest()
+        assertEquals("PUT", put.method)
+        val uploaded = SyncFile.decode(put.body!!.utf8())
+        assertTrue(uploaded.removed.isEmpty())
+        assertTrue(store.settings.first().removed.isEmpty())
+
+        server.enqueue(served(uploaded, "v2"))
+
+        assertNull(Synchronizer(store, webDav()).run())
+
+        assertEquals("GET", server.takeRequest().method)
+        assertEquals(3, server.requestCount)
     }
 
     @Test

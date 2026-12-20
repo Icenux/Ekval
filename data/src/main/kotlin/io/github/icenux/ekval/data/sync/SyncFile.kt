@@ -66,8 +66,11 @@ data class SyncFile(
  * Merges [remote] into these settings item by item: for every profile and preset, the side that
  * changed or deleted it last wins. On a tie the local side stays. Everything that is not a profile
  * or a preset stays as it is here.
+ *
+ * The result is then [prunedAt] [now], so the phone and, once it is written back, the server
+ * forget deletion records older than [DELETION_KEPT_MS].
  */
-fun Settings.mergedWith(remote: SyncFile): Settings {
+fun Settings.mergedWith(remote: SyncFile, now: Long): Settings {
     val local = SyncFile.of(this)
     val keys = local.changes.keys + local.removed.keys + remote.changes.keys + remote.removed.keys +
         items().keys + remote.items().keys
@@ -89,7 +92,28 @@ fun Settings.mergedWith(remote: SyncFile): Settings {
             removed.remove(key)
         }
     }
-    return copy(profiles = profiles, presets = presets, changes = changes, removed = removed)
+    return copy(profiles = profiles, presets = presets, changes = changes, removed = removed).prunedAt(now)
+}
+
+/**
+ * How long a deletion record is kept: 180 days. A record only has to outlive the time until every
+ * other phone has synced once. The price: a phone that has not synced for longer than this still
+ * holds the item with its older change time, and as nothing says any more that it was deleted,
+ * its next sync brings the deleted item back to all phones.
+ */
+const val DELETION_KEPT_MS = 180L * 24 * 60 * 60 * 1000
+
+/**
+ * These settings without deletion records older than [DELETION_KEPT_MS] at [now], and without
+ * change times of items that are not here and were not deleted. Such orphans come from items that
+ * were dropped while reading a file, for example presets past the limit; they would otherwise be
+ * carried from sync to sync. A record stamped after [now] by a phone whose clock is ahead stays.
+ */
+fun Settings.prunedAt(now: Long): Settings {
+    val present = items().keys
+    val kept = removed.filterValues { now - it <= DELETION_KEPT_MS }
+    val stamped = changes.filterKeys { it in present || it in kept }
+    return if (kept == removed && stamped == changes) this else copy(changes = stamped, removed = kept)
 }
 
 /** When [key] last changed or was deleted here; an item that was never stamped counts as oldest. */

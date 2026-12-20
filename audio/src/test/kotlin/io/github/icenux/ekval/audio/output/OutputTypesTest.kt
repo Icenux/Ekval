@@ -3,6 +3,7 @@ package io.github.icenux.ekval.audio.output
 import android.media.AudioDeviceInfo
 import io.github.icenux.ekval.data.model.OutputType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OutputTypesTest {
@@ -25,20 +26,23 @@ class OutputTypesTest {
         assertEquals(OutputType.SPEAKER, outputTypeOf(AudioDeviceInfo.TYPE_UNKNOWN))
         assertEquals(OutputType.SPEAKER, outputTypeOf(AudioDeviceInfo.TYPE_REMOTE_SUBMIX))
         assertEquals(OutputType.SPEAKER, outputTypeOf(9_999))
-        assertEquals(OutputType.SPEAKER, outputTypeOf(emptyList()))
+        assertNull(preferred(emptyList<Int>()) { it })
     }
 
     @Test
     fun headphonesWinWhenSeveralDevicesPlayAtOnce() {
         val speaker = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-        assertEquals(OutputType.WIRED, outputTypeOf(listOf(speaker, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)))
         assertEquals(
-            OutputType.BLUETOOTH,
-            outputTypeOf(listOf(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            preferred(listOf(speaker, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)) { it }
         )
         assertEquals(
-            OutputType.USB,
-            outputTypeOf(listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE))
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            preferred(listOf(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)) { it }
+        )
+        assertEquals(
+            AudioDeviceInfo.TYPE_USB_DEVICE,
+            preferred(listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE)) { it }
         )
     }
 

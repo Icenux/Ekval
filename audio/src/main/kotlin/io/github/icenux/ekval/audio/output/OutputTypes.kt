@@ -35,13 +35,9 @@ fun outputTypeOf(deviceType: Int): OutputType = when (deviceType) {
 }
 
 /**
- * The output that plays media when several devices are routed at once: headphones of any kind
- * win over the speaker, because that is what the listener hears.
+ * The device of [devices] the listener hears when several are routed at once: headphones of any
+ * kind win over the speaker, because that is what the listener hears.
  */
-fun outputTypeOf(deviceTypes: List<Int>): OutputType =
-    preferred(deviceTypes) { it }?.let(::outputTypeOf) ?: OutputType.SPEAKER
-
-/** The device of [devices] the listener hears, by the same order as [outputTypeOf]. */
 fun <T> preferred(devices: List<T>, deviceType: (T) -> Int): T? =
     devices.minByOrNull { PRIORITY.indexOf(outputTypeOf(deviceType(it))) }
 

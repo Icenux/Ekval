@@ -10,6 +10,4 @@ data class MbcBandConfig(
     val kneeDb: Float,
     val preGainDb: Float,
     val postGainDb: Float
-) {
-    val compresses: Boolean get() = ratio > 1f || preGainDb != 0f || postGainDb != 0f
-}
+)

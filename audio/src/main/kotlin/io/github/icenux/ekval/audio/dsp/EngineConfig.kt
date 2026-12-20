@@ -114,15 +114,8 @@ fun balanceDb(balance: Double): DoubleArray {
 /**
  * Turns a profile into effect parameters; values out of range are first brought within it
  * ([sanitized]).
- *
- * [extraPostEq] is the sum of the effects that share the post-EQ stage with the user's EQ.
  */
-fun composeEngineConfig(
-    stored: Profile,
-    spec: EngineSpec,
-    extraPostEq: Response = Response.Flat,
-    listening: Listening = Listening.Full
-): EngineConfig {
+fun composeEngineConfig(stored: Profile, spec: EngineSpec, listening: Listening = Listening.Full): EngineConfig {
     // Stored values may come from a file or a server: no band plays beyond the editor's range and
     // no number that is not finite reaches the effect.
     val profile = stored.sanitized()
@@ -132,7 +125,7 @@ fun composeEngineConfig(
     // The Bass Tuner gain drives the compressor, so it sits before it; everything else after.
     val pre = layout.sample(bassGainCurve(effects.bassTuner))
     val effectsPost = bassPostGainCurve(effects.bassTuner) + clarityCurve(effects.clarity) +
-        equalLoudnessCurve(effects.equalLoudness, listening) + extraPostEq
+        equalLoudnessCurve(effects.equalLoudness, listening)
     val post = Channel.entries.map { channel ->
         layout.sample(nodeCurve(profile.postEq.bandNodesFor(channel)) + effectsPost)
     }
@@ -162,22 +155,4 @@ fun composeEngineConfig(
         mbc = composeMbc(effects),
         builtIn = composeBuiltIn(effects)
     )
-}
-
-/** Largest and mean absolute difference between two responses over the audible range, in dB. */
-data class Deviation(val maxDb: Double, val meanDb: Double)
-
-private const val DEVIATION_POINTS = 512
-
-fun deviation(target: Response, actual: Response): Deviation {
-    var max = 0.0
-    var sum = 0.0
-    val ratio = MAX_FREQUENCY_HZ / MIN_FREQUENCY_HZ
-    for (i in 0 until DEVIATION_POINTS) {
-        val frequency = MIN_FREQUENCY_HZ * Math.pow(ratio, i.toDouble() / (DEVIATION_POINTS - 1))
-        val difference = abs(target.gainDb(frequency) - actual.gainDb(frequency))
-        if (difference > max) max = difference
-        sum += difference
-    }
-    return Deviation(max, sum / DEVIATION_POINTS)
 }

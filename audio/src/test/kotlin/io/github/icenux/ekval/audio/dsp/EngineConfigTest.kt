@@ -119,13 +119,6 @@ class EngineConfigTest {
     }
 
     @Test
-    fun effectCurvesShareThePostEqAndCountTowardsHeadroom() {
-        val config = composeEngineConfig(Profile(), spec, extraPostEq = { 3.0 })
-        config.postEqDb[0].forEach { assertEquals(3f, it, 0f) }
-        assertEquals(-3.0, config.attenuationDb, 1e-9)
-    }
-
-    @Test
     fun limiterSettingsAreCarriedOver() {
         val config = composeEngineConfig(Profile(limiter = Limiter(false, -3.0, 2.0, 80.0)), spec)
         assertFalse(config.limiter.enabled)

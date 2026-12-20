@@ -49,12 +49,6 @@ class BandLayout private constructor(
     /** One gain per band: [curve] sampled at each band's centre. */
     fun sample(curve: Response): DoubleArray = DoubleArray(bandCount) { curve.gainDb(centerHz(it)) }
 
-    /** The response the effect really plays for the given band gains. */
-    fun realized(gainsDb: DoubleArray): Response {
-        require(gainsDb.size == bandCount) { "expected $bandCount gains, got ${gainsDb.size}" }
-        return Response { gainsDb[bandAt(it)] }
-    }
-
     companion object {
         const val MIN_BLOCK_SIZE = 8
         const val MAX_BLOCK_SIZE = 16_384

@@ -33,6 +33,7 @@ import io.github.icenux.ekval.R
 import io.github.icenux.ekval.sync.LocalNetwork
 import io.github.icenux.ekval.sync.SyncAccount
 import io.github.icenux.ekval.sync.SyncError
+import io.github.icenux.ekval.sync.WebDav
 import io.github.icenux.ekval.ui.MainViewModel
 import io.github.icenux.ekval.ui.components.LinkRow
 import io.github.icenux.ekval.ui.components.SectionCard
@@ -43,6 +44,7 @@ import io.github.icenux.ekval.ui.components.SectionHeading
 fun SyncSection(viewModel: MainViewModel) {
     val state by viewModel.syncState.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     SectionHeading(stringResource(R.string.sync_title))
     SectionCard {
         val server = state.server
@@ -84,13 +86,30 @@ fun SyncSection(viewModel: MainViewModel) {
                 title = stringResource(R.string.sync_remove),
                 subtitle = stringResource(R.string.sync_remove_subtitle),
                 icon = R.drawable.ic_close,
-                onClick = viewModel::removeSync
+                onClick = { removing = true }
             )
         }
+    }
+    if (removing) {
+        AlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text(stringResource(R.string.sync_remove_title)) },
+            text = { Text(stringResource(R.string.sync_remove_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    removing = false
+                    viewModel.removeSync()
+                }) { Text(stringResource(R.string.sync_remove)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { removing = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
     }
     if (editing) {
         SyncAccountDialog(
             initialServer = state.server.orEmpty(),
+            initialFolder = state.folder ?: DEFAULT_FOLDER,
             initialUser = state.user.orEmpty(),
             onTest = viewModel::testSync,
             onSave = {
@@ -106,6 +125,7 @@ fun SyncSection(viewModel: MainViewModel) {
 @Composable
 private fun SyncAccountDialog(
     initialServer: String,
+    initialFolder: String,
     initialUser: String,
     onTest: (SyncAccount, (SyncError?) -> Unit) -> Unit,
     onSave: (SyncAccount) -> Unit,
@@ -113,7 +133,7 @@ private fun SyncAccountDialog(
     onDismiss: () -> Unit
 ) {
     var server by rememberSaveable { mutableStateOf(initialServer.ifEmpty { "https://" }) }
-    var folder by rememberSaveable { mutableStateOf("Ekval") }
+    var folder by rememberSaveable { mutableStateOf(initialFolder) }
     var user by rememberSaveable { mutableStateOf(initialUser) }
     // The password is not kept in saved state, so it never lands in a bundle on disk.
     var password by remember { mutableStateOf("") }
@@ -139,8 +159,7 @@ private fun SyncAccountDialog(
             }
         }
     }
-    val complete = account.server.startsWith("https://", ignoreCase = true) &&
-        account.server.length > HTTPS_PREFIX && account.user.isNotEmpty() && password.isNotEmpty()
+    val complete = WebDav.isHttpsAddress(account.server) && account.user.isNotEmpty() && password.isNotEmpty()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -211,7 +230,8 @@ private fun AccountField(label: Int, value: String, type: KeyboardType, onChange
     )
 }
 
-private const val HTTPS_PREFIX = 8
+/** The folder a new account syncs into. */
+private const val DEFAULT_FOLDER = "Ekval"
 
 /** What the user reads about a failed sync. */
 val SyncError.text: Int

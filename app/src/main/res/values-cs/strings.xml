@@ -379,6 +379,8 @@
     <string name="sync_running">Synchronizuji…</string>
     <string name="sync_remove">Přestat synchronizovat</string>
     <string name="sync_remove_subtitle">Telefon zapomene účet; soubor na serveru zůstane.</string>
+    <string name="sync_remove_title">Přestat synchronizovat?</string>
+    <string name="sync_remove_text">Telefon zapomene adresu serveru, uživatelské jméno a heslo. Soubor na serveru zůstane.</string>
     <string name="sync_error_network">Server není dostupný.</string>
     <string name="sync_error_auth">Špatné uživatelské jméno nebo heslo.</string>
     <string name="sync_error_not_found">Složka neexistuje a nejde vytvořit.</string>
@@ -389,7 +391,7 @@
     <string name="privacy_sync_title">Synchronizace přes WebDAV</string>
     <string name="privacy_sync_text">Jen když ji nastavíš, posílá Ekval profily a presety bez názvů zařízení na zadaný server, přes HTTPS. Heslo zůstává v telefonu, šifrované klíčem z Android Keystore, a nikdy není v záloze. Přístup k síti má aplikace jen kvůli tomu.</string>
     <string name="help_backup_title">Záloha a synchronizace</string>
-    <string name="help_backup_body">Soubor zálohy obsahuje profily všech čtyř typů výstupu a tvoje presety, nic o zařízeních. Obnovení nahradí profily a presety se stejným názvem a ostatní ponechá.\n\nZáloha Androidu zkopíruje nastavení Ekvalu na tvůj účet Google a na nový telefon; tady ji můžeš vypnout.\n\nSynchronizace přes WebDAV drží profily a presety na tvém vlastním serveru (Nextcloud, ownCloud a další). Každý profil a každý preset se slučuje zvlášť: vyhrává pozdější změna, takže dva telefony, které mění různé profily, si změny nepřepíšou. Přenáší se i smazání. Synchronizace proběhne chvíli po změně, při spuštění aplikace, každých několik hodin na pozadí a po klepnutí na Synchronizovat teď.</string>
+    <string name="help_backup_body">Soubor zálohy obsahuje profily všech čtyř typů výstupu a tvoje presety, nic o zařízeních. Obnovení nahradí profily ze souboru a ty z tvých presetů, které soubor obsahuje také, i když mezitím dostaly jiný název; ostatní presety zůstanou.\n\nZáloha Androidu zkopíruje nastavení Ekvalu na tvůj účet Google a na nový telefon; tady ji můžeš vypnout.\n\nSynchronizace přes WebDAV drží profily a presety na tvém vlastním serveru (Nextcloud, ownCloud a další). Každý profil a každý preset se slučuje zvlášť: vyhrává pozdější změna, takže dva telefony, které mění různé profily, si změny nepřepíšou. Přenáší se i smazání. Synchronizace proběhne chvíli po změně, při spuštění aplikace, každých několik hodin na pozadí a po klepnutí na Synchronizovat teď.</string>
     <string name="presets_none">Bez presetu</string>
     <string name="presets_modified">Upraveno</string>
     <string name="preset_overwrite">Přepsat „%1$s“</string>

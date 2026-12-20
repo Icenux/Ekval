@@ -118,6 +118,9 @@ class WebDav(
             throw WebDavException(SyncError.INVALID, "sync file too large")
         }
 
+        /** [server] is an address the sync can use: it parses and it is HTTPS. */
+        fun isHttpsAddress(server: String): Boolean = server.trim().toHttpUrlOrNull()?.isHttps == true
+
         /**
          * The folder's address: the server with the folder's segments added. Only HTTPS; [allowHttp]
          * exists for tests against a local server.

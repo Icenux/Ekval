@@ -369,6 +369,8 @@
     <string name="sync_running">Synchronisiere…</string>
     <string name="sync_remove">Synchronisierung beenden</string>
     <string name="sync_remove_subtitle">Das Telefon vergisst das Konto; die Datei auf dem Server bleibt.</string>
+    <string name="sync_remove_title">Synchronisierung beenden?</string>
+    <string name="sync_remove_text">Das Telefon vergisst die Serveradresse, den Benutzernamen und das Passwort. Die Datei auf dem Server bleibt.</string>
     <string name="sync_error_network">Der Server ist nicht erreichbar.</string>
     <string name="sync_error_auth">Benutzername oder Passwort ist falsch.</string>
     <string name="sync_error_not_found">Der Ordner existiert nicht und kann nicht angelegt werden.</string>
@@ -379,7 +381,7 @@
     <string name="privacy_sync_title">Synchronisierung über WebDAV</string>
     <string name="privacy_sync_text">Nur wenn du sie einrichtest, sendet Ekval Profile und Presets ohne Gerätenamen an den eingetragenen Server, über HTTPS. Das Passwort bleibt im Telefon, verschlüsselt mit einem Schlüssel aus dem Android Keystore, und ist nie Teil einer Sicherung. Netzwerkzugriff hat die App nur dafür.</string>
     <string name="help_backup_title">Sicherung und Synchronisierung</string>
-    <string name="help_backup_body">Eine Sicherungsdatei enthält die Profile aller vier Ausgabetypen und deine Presets, nichts über Geräte. Beim Wiederherstellen werden Profile und Presets mit gleichem Namen ersetzt, die übrigen bleiben.\n\nDie Android-Sicherung kopiert die Einstellungen von Ekval in dein Google-Konto und auf ein neues Telefon; hier kannst du sie ausschalten.\n\nDie WebDAV-Synchronisierung hält Profile und Presets auf deinem eigenen Server (Nextcloud, ownCloud und andere). Jedes Profil und jedes Preset wird einzeln zusammengeführt: Die spätere Änderung gewinnt, sodass zwei Telefone, die verschiedene Profile ändern, beide ihre Änderungen behalten. Auch Löschungen werden übertragen. Synchronisiert wird kurz nach einer Änderung, beim Start der App, alle paar Stunden im Hintergrund und wenn du auf Jetzt synchronisieren tippst.</string>
+    <string name="help_backup_body">Eine Sicherungsdatei enthält die Profile aller vier Ausgabetypen und deine Presets, nichts über Geräte. Beim Wiederherstellen werden die Profile aus der Datei ersetzt und diejenigen deiner Presets, die die Datei ebenfalls enthält, auch wenn sie inzwischen umbenannt wurden; die übrigen Presets bleiben.\n\nDie Android-Sicherung kopiert die Einstellungen von Ekval in dein Google-Konto und auf ein neues Telefon; hier kannst du sie ausschalten.\n\nDie WebDAV-Synchronisierung hält Profile und Presets auf deinem eigenen Server (Nextcloud, ownCloud und andere). Jedes Profil und jedes Preset wird einzeln zusammengeführt: Die spätere Änderung gewinnt, sodass zwei Telefone, die verschiedene Profile ändern, beide ihre Änderungen behalten. Auch Löschungen werden übertragen. Synchronisiert wird kurz nach einer Änderung, beim Start der App, alle paar Stunden im Hintergrund und wenn du auf Jetzt synchronisieren tippst.</string>
     <string name="presets_none">Kein Preset</string>
     <string name="presets_modified">Geändert</string>
     <string name="preset_overwrite">„%1$s“ überschreiben</string>

@@ -42,4 +42,23 @@ class StampsTest {
         val after = base.withProfile(OutputType.USB, Profile()).stampedSince(base, 3)
         assertEquals(3L, after.changes[SyncKey.profile(OutputType.USB)])
     }
+
+    @Test
+    fun anEditAfterASyncWithAClockAheadIsStillTheLaterChange() {
+        // A phone whose clock runs an hour ahead stamped the profile at 3_600_000.
+        val synced = base.copy(changes = base.changes + ("profile:SPEAKER" to 3_600_000L))
+        val edited = synced.withProfile(OutputType.SPEAKER, Profile(balance = 0.5)).stampedSince(synced, 1_000)
+        assertEquals(3_600_001L, edited.changes["profile:SPEAKER"])
+        val deleted = synced.copy(presets = emptyList()).stampedSince(synced, 1_000)
+        assertEquals(1_000L, deleted.removed["preset:a"])
+        val presetAhead = base.copy(changes = base.changes + ("preset:a" to 5_000L))
+        val deletedAhead = presetAhead.copy(presets = emptyList()).stampedSince(presetAhead, 1_000)
+        assertEquals(5_001L, deletedAhead.removed["preset:a"])
+    }
+
+    @Test
+    fun anEditWithTheClockAheadOfTheStampGetsTheTimeItself() {
+        val after = base.withProfile(OutputType.SPEAKER, Profile(balance = 0.5)).stampedSince(base, 9)
+        assertEquals(9L, after.changes["profile:SPEAKER"])
+    }
 }

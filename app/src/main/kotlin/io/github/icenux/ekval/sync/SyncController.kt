@@ -3,6 +3,8 @@ package io.github.icenux.ekval.sync
 import android.content.Context
 import io.github.icenux.ekval.data.store.SettingsStore
 import io.github.icenux.ekval.log.EventLog
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,8 @@ import kotlinx.coroutines.withContext
 data class SyncState(
     val server: String? = null,
     val user: String? = null,
+    /** The folder on the server; null while there is no account. */
+    val folder: String? = null,
     val status: SyncStatus? = null,
     val running: Boolean = false
 )
@@ -54,16 +58,12 @@ class SyncController(
 
     /** Checks the account against the server without saving it; null when it works. */
     suspend fun test(account: SyncAccount): SyncError? = withContext(Dispatchers.IO) {
-        try {
+        syncErrorOf {
             WebDav(account).run {
                 ensureFolder()
                 read()
             }
             null
-        } catch (e: WebDavException) {
-            e.error
-        } catch (ignored: java.io.IOException) {
-            SyncError.NETWORK
         }
     }
 
@@ -87,23 +87,48 @@ class SyncController(
     suspend fun runNow(): SyncError? = lock.withLock {
         val account = withContext(Dispatchers.IO) { accounts.load() } ?: return null
         mutableState.value = mutableState.value.copy(running = true)
-        val error = withContext(Dispatchers.IO) {
-            runCatching { WebDav(account).ensureFolder() }
-            Synchronizer(settings, WebDav(account)).run()
+        // Whatever happens, even cancellation, the page stops showing a sync that runs.
+        try {
+            val error = withContext(Dispatchers.IO) {
+                syncErrorOf {
+                    val server = WebDav(account)
+                    runCatching { server.ensureFolder() }
+                    Synchronizer(settings, server).run()
+                }
+            }
+            withContext(Dispatchers.IO) { accounts.saveStatus(SyncStatus(clock(), error)) }
+            // The kind of failure only: the log never holds the address or the account.
+            log.add(if (error == null) "sync: done" else "sync: failed, ${error.name.lowercase()}")
+            return error
+        } finally {
+            refresh()
         }
-        withContext(Dispatchers.IO) { accounts.saveStatus(SyncStatus(clock(), error)) }
-        // The kind of failure only: the log never holds the address or the account.
-        log.add(if (error == null) "sync: done" else "sync: failed, ${error.name.lowercase()}")
-        refresh()
-        return error
     }
 
     private fun refresh() {
         val account = accounts.load()
-        mutableState.value = SyncState(account?.server, account?.user, accounts.status(), running = false)
+        mutableState.value = SyncState(account?.server, account?.user, account?.folder, accounts.status())
     }
 
     private companion object {
         const val CHANGE_DELAY_S = 30L
     }
+}
+
+/**
+ * Runs [block] and turns every failure into what the page shows: the error a [WebDavException]
+ * names, a network error for other I/O failures and a server error for anything unexpected.
+ * Cancellation is passed on.
+ */
+@Suppress("TooGenericExceptionCaught") // Nothing a server or an address does may crash the app.
+inline fun syncErrorOf(block: () -> SyncError?): SyncError? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: WebDavException) {
+    e.error
+} catch (ignored: IOException) {
+    SyncError.NETWORK
+} catch (ignored: RuntimeException) {
+    SyncError.SERVER
 }

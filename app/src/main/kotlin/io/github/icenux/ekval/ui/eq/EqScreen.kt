@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -133,11 +134,12 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
         selected = index
     }
 
+    val metrics = pageMetrics()
     Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = metrics.pageMargin, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         MainSwitchHeader(viewModel, current, output, backend)
@@ -169,7 +171,14 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 ) {
-                    Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
+                    Column(
+                        modifier = Modifier.padding(
+                            start = metrics.cardStart,
+                            end = metrics.cardEnd,
+                            top = 8.dp,
+                            bottom = 12.dp
+                        )
+                    ) {
                         EqHeader(
                             viewModel = viewModel,
                             bands = postEq.bands,
@@ -197,6 +206,7 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
                                     effects = effects,
                                     selected = if (channel.ordinal == selectedChannel) selectedIndex else -1,
                                     locale = locale,
+                                    metrics = metrics,
                                     meter = if (channel == channels.first()) levels else null,
                                     onSelect = {
                                         selectedChannel = channel.ordinal
@@ -249,6 +259,11 @@ fun EqScreen(viewModel: MainViewModel, onOpenAttenuator: () -> Unit, onOpenCompa
     }
 }
 
+/** The page is as wide as the window; a phone takes narrower margins so that the bands fit. */
+@Composable
+private fun pageMetrics(): EqMetrics =
+    EqMetrics.of(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() })
+
 /**
  * The room the meter takes above the bands: its row once it reads, nothing until then. Only the
  * meter itself reads the levels, so new ones redraw its row and nothing else.
@@ -270,6 +285,7 @@ private fun ChannelRow(
     effects: Response,
     selected: Int,
     locale: Locale,
+    metrics: EqMetrics,
     meter: State<BandLevels?>?,
     onSelect: (Int) -> Unit,
     onGain: (Int, Double) -> Unit,
@@ -282,7 +298,11 @@ private fun ChannelRow(
         GainScale(
             title = if (postEq.linked) null else stringResource(channel.shortLabel),
             top = top,
-            modifier = Modifier.width(52.dp).fillMaxHeight().padding(start = 8.dp, end = 4.dp)
+            whole = metrics.wholeDb,
+            modifier = Modifier
+                .width(metrics.scaleWidth)
+                .fillMaxHeight()
+                .padding(start = metrics.scaleStart, end = metrics.scaleEnd)
         )
         BandSurface(
             bands = postEq.bands,
@@ -293,6 +313,7 @@ private fun ChannelRow(
             onSelect = onSelect,
             onGain = onGain,
             onExact = onExact,
+            minColumn = metrics.minColumn(postEq.bands.count),
             modifier = Modifier.weight(1f).fillMaxHeight(),
             meter = if (top > 0.dp) ({ meter?.value }) else null
         )
@@ -458,9 +479,6 @@ private fun Preamp(
 
 /** The smallest side of anything that can be tapped. */
 private val MIN_TOUCH = 48.dp
-
-/** Below this width, a phone held upright, the header takes two rows. */
-private val COMPACT_WIDTH = 600.dp
 
 /** How long the equalizer takes to appear or go when the effect is switched. */
 private const val SWITCH_MS = 300

@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -49,12 +51,14 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.icenux.ekval.R
 import io.github.icenux.ekval.data.model.BandSet
 import io.github.icenux.ekval.meter.BandLevels
@@ -63,13 +67,18 @@ import io.github.icenux.ekval.ui.formatDb
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
+import kotlin.math.floor
 import kotlin.math.roundToInt
-
-/** Narrower columns than this scroll sideways instead of squeezing the sliders. */
-private val minColumnWidth = 30.dp
 
 /** How wide the fading edge is on a side where more bands lie. */
 private val SCROLL_EDGE = 24.dp
+
+/** The band rows' text shrinks to these sizes in narrow columns, never below the last. */
+private val SMALLER_LABEL_SIZE = 11.sp
+private val MIN_LABEL_SIZE = 10.sp
+
+/** Room a band's text leaves free in its column, so that neighbours never touch. */
+private val LABEL_GAP = 2.dp
 
 /** A band's centre as graphic equalisers print it: "31.5", "250", "1k", "1.25k", "12.5k". */
 fun bandLabel(hz: Double, locale: Locale): String {
@@ -121,23 +130,29 @@ fun BandSurface(
     onSelect: (Int) -> Unit,
     onGain: (index: Int, gainDb: Double) -> Unit,
     onExact: (Int) -> Unit,
+    minColumn: Dp,
     modifier: Modifier = Modifier,
     withEffects: List<Double>? = null,
     meter: (() -> BandLevels?)? = null
 ) {
+    val labels = rememberLabelStyles(bands, locale)
     BoxWithConstraints(modifier = modifier) {
-        val fitted = maxWidth / bands.count
-        val columnWidth = if (fitted < minColumnWidth) minColumnWidth else fitted
+        // A column is never narrower than its widest text in the smallest size; at a large font
+        // size the bands scroll rather than cut a value.
+        val columns = bandColumns(maxWidth, bands.count, maxOf(minColumn, labels.narrowest + LABEL_GAP))
+        // Whole pixels: columns that fit must not add up to a few pixels more than the room and scroll.
+        val columnWidth = with(LocalDensity.current) { floor(columns.width.toPx()).toDp() }
         val width = columnWidth * bands.count
+        val style = labels.styleFor(columnWidth)
         val scroll = rememberScrollState()
         Column(modifier = Modifier.fillMaxHeight().horizontalScroll(scroll)) {
             if (meter != null) LevelRow(bands.count, width, meter)
-            BandTexts(bands.count, columnWidth, selected, onExact) { formatGain(gains[it], locale) }
+            BandTexts(bands.count, columnWidth, style, selected, onExact) { formatGain(gains[it], locale) }
             Box(modifier = Modifier.width(width).weight(1f)) {
                 BandCanvas(gains, selected, onSelect, onGain, Modifier.fillMaxSize(), withEffects)
                 BandSemantics(bands, gains, columnWidth, locale, onGain)
             }
-            BandTexts(bands.count, columnWidth, selected, null) { bandLabel(bands.frequencies[it], locale) }
+            BandTexts(bands.count, columnWidth, style, selected, null) { bandLabel(bands.frequencies[it], locale) }
         }
         // Bands that do not fit lie beyond a fading edge on the side that still scrolls.
         val card = MaterialTheme.colorScheme.surfaceContainer
@@ -236,14 +251,56 @@ private fun BandSemantics(
     }
 }
 
+/**
+ * The text styles the band rows can take, widest first, with how wide the widest value or band
+ * name is in each: the theme's, then smaller sizes without the extra letter spacing for narrow
+ * columns, down to [MIN_LABEL_SIZE]. Measured in bold, as the selected band shows it, and with the
+ * font size the user has set.
+ */
+private class LabelStyles(private val widths: List<Pair<TextStyle, Dp>>) {
+    /** How wide the texts are in the smallest style. */
+    val narrowest: Dp get() = widths.last().second
+
+    /** The largest style whose texts fit [columnWidth]; the smallest when none does. */
+    fun styleFor(columnWidth: Dp): TextStyle =
+        (widths.firstOrNull { (_, width) -> width + LABEL_GAP <= columnWidth } ?: widths.last()).first
+}
+
 @Composable
-private fun BandTexts(count: Int, columnWidth: Dp, selected: Int, onClick: ((Int) -> Unit)?, text: (Int) -> String) {
+private fun rememberLabelStyles(bands: BandSet, locale: Locale): LabelStyles {
+    val base = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(bands, locale, base, density) {
+        val texts = listOf(formatGain(EqLimits.MAX_GAIN_DB, locale), formatGain(-EqLimits.MAX_GAIN_DB, locale)) +
+            bands.frequencies.map { bandLabel(it, locale) }
+        val styles = listOf(base) + listOf(SMALLER_LABEL_SIZE, MIN_LABEL_SIZE).map {
+            base.copy(fontSize = it, letterSpacing = 0.sp)
+        }
+        LabelStyles(
+            styles.map { style ->
+                val bold = style.copy(fontWeight = FontWeight.Bold)
+                style to with(density) { texts.maxOf { measurer.measure(it, bold).size.width }.toDp() }
+            }
+        )
+    }
+}
+
+@Composable
+private fun BandTexts(
+    count: Int,
+    columnWidth: Dp,
+    style: TextStyle,
+    selected: Int,
+    onClick: ((Int) -> Unit)?,
+    text: (Int) -> String
+) {
     Row {
         for (index in 0 until count) {
             val chosen = index == selected
             Text(
                 text(index),
-                style = MaterialTheme.typography.labelMedium,
+                style = style,
                 fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                 color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
@@ -444,9 +501,22 @@ internal fun xOfGain(db: Double, width: Float, pad: Float): Float {
     return pad + ((db + max) / (2 * max)).toFloat() * (width - 2 * pad)
 }
 
-/** The dB scale beside the surface, level with its grid lines; [title] names the channel above it. */
+/**
+ * A line of the dB scale: "+12.0 dB", or with [whole] "+12 dB", which leaves a phone more room for
+ * the bands. The lines lie on whole decibels, so both say the same.
+ */
+internal fun scaleLabel(db: Double, locale: Locale, whole: Boolean): String {
+    if (!whole) return formatDb(db, locale)
+    val value = db.roundToInt()
+    return String.format(locale, if (value > 0) "%+d dB" else "%d dB", value).replace('-', '\u2212')
+}
+
+/**
+ * The dB scale beside the surface, level with its grid lines; [title] names the channel above it.
+ * With [whole] its lines leave out the decimal ([scaleLabel]).
+ */
 @Composable
-fun GainScale(title: String?, modifier: Modifier = Modifier, top: Dp = 0.dp) {
+fun GainScale(title: String?, modifier: Modifier = Modifier, top: Dp = 0.dp, whole: Boolean = false) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val locale = LocalConfiguration.current.locales[0]
@@ -461,7 +531,7 @@ fun GainScale(title: String?, modifier: Modifier = Modifier, top: Dp = 0.dp) {
         )
         Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
             for (db in GRID_DB) {
-                val layout = measurer.measure(formatDb(db, locale), style)
+                val layout = measurer.measure(scaleLabel(db, locale, whole), style)
                 val y = yOfGain(db, size.height) - layout.size.height / 2f
                 drawText(layout, topLeft = Offset(size.width - layout.size.width, y))
             }

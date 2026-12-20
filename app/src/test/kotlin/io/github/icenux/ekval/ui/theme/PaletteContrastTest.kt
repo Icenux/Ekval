@@ -53,17 +53,8 @@ class PaletteContrastTest {
                 palette.primaryContainer,
                 TEXT
             )
-            check(
-                theme,
-                "onSecondaryContainer",
-                palette.onSecondaryContainer,
-                "secondaryContainer",
-                palette.secondaryContainer,
-                TEXT
-            )
             check(theme, "onErrorContainer", palette.onErrorContainer, "errorContainer", palette.errorContainer, TEXT)
             check(theme, "onSurface", palette.onSurface, "primaryContainer", palette.primaryContainer, TEXT)
-            check(theme, "onSurface", palette.onSurface, "secondaryContainer", palette.secondaryContainer, TEXT)
         }
     }
 

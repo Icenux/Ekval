@@ -2,7 +2,8 @@ package io.github.icenux.ekval.ui.theme
 
 /**
  * The colours of one theme as 0xRRGGBB values. Every theme is a complete look; nothing is
- * derived from another theme. Post-EQ uses [primary], pre-EQ (headphone correction) [secondary].
+ * derived from another theme. The EQ and the controls use [primary]; [secondary] is the second
+ * accent of the theme's preview card.
  */
 data class Palette(
     val dark: Boolean,
@@ -19,8 +20,6 @@ data class Palette(
     val onPrimaryContainer: Int,
     val secondary: Int,
     val onSecondary: Int,
-    val secondaryContainer: Int,
-    val onSecondaryContainer: Int,
     val error: Int,
     val onError: Int,
     val errorContainer: Int,
@@ -43,8 +42,6 @@ object Palettes {
         onPrimaryContainer = 0x00201B,
         secondary = 0x8A5100,
         onSecondary = 0xFFFFFF,
-        secondaryContainer = 0xFFDDB5,
-        onSecondaryContainer = 0x2B1700,
         error = 0xBA1A1A,
         onError = 0xFFFFFF,
         errorContainer = 0xFFDAD6,
@@ -66,8 +63,6 @@ object Palettes {
         onPrimaryContainer = 0xB8F5B8,
         secondary = 0xB8F5B8,
         onSecondary = 0x00240A,
-        secondaryContainer = 0x123A14,
-        onSecondaryContainer = 0xCFF7CF,
         error = 0xFFB4AB,
         onError = 0x690005,
         errorContainer = 0x5C1410,
@@ -89,8 +84,6 @@ object Palettes {
         onPrimaryContainer = 0x33130A,
         secondary = 0x1A4859,
         onSecondary = 0xFFFFFF,
-        secondaryContainer = 0xBBD9E3,
-        onSecondaryContainer = 0x08262F,
         error = 0x861608,
         onError = 0xFFFFFF,
         errorContainer = 0xF4C3B5,
@@ -112,8 +105,6 @@ object Palettes {
         onPrimaryContainer = 0xC3F1FB,
         secondary = 0xFF9E80,
         onSecondary = 0x4A1A0C,
-        secondaryContainer = 0x5A2C1E,
-        onSecondaryContainer = 0xFFDBCF,
         error = 0xFFB4AB,
         onError = 0x690005,
         errorContainer = 0x7A2A22,

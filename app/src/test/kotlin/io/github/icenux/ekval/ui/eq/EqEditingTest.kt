@@ -1,35 +1,14 @@
 package io.github.icenux.ekval.ui.eq
 
 import io.github.icenux.ekval.data.model.Channel
-import io.github.icenux.ekval.data.model.EqNode
 import io.github.icenux.ekval.data.model.PostEq
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class EqEditingTest {
-    private val low = EqNode(100.0, 3.0)
-    private val mid = EqNode(1_000.0, -2.0)
-    private val high = EqNode(8_000.0, 4.0)
-
-    @Test
-    fun frequencyAxisIsLogarithmicAndReversible() {
-        assertEquals(0f, frequencyToFraction(20.0), 1e-6f)
-        assertEquals(1f, frequencyToFraction(20_000.0), 1e-6f)
-        assertEquals(0.5f, frequencyToFraction(Math.sqrt(20.0 * 20_000.0)), 1e-6f)
-        for (hz in listOf(20.0, 63.0, 440.0, 2_400.0, 20_000.0)) {
-            assertEquals(hz, fractionToFrequency(frequencyToFraction(hz)), hz * 1e-5)
-        }
-        assertEquals(20.0, fractionToFrequency(-1f), 0.0)
-        assertEquals(20_000.0, fractionToFrequency(2f), 1e-9)
-    }
-
     @Test
     fun valuesAreRoundedToUsefulSteps() {
-        assertEquals(2_430.0, EqLimits.roundFrequency(2_434.7), 1e-9)
-        assertEquals(98.7, EqLimits.roundFrequency(98.66), 1e-9)
-        assertEquals(20.0, EqLimits.roundFrequency(3.0), 0.0)
-        assertEquals(20_000.0, EqLimits.roundFrequency(25_000.0), 0.0)
         assertEquals(3.5, EqLimits.roundGain(3.46), 1e-9)
         assertEquals(12.0, EqLimits.roundGain(40.0), 0.0)
         assertEquals(-12.0, EqLimits.roundGain(-40.0), 0.0)
@@ -64,16 +43,16 @@ class EqEditingTest {
 
     @Test
     fun linkedChannelsShareTheLeftCurve() {
-        val linked = PostEq(linked = true, left = listOf(low))
-        assertEquals(listOf(mid), linked.withNodes(Channel.RIGHT, listOf(mid)).left)
+        val linked = PostEq(linked = true).withBandGain(Channel.LEFT, 2, 3.0)
+        assertEquals(-2.0, linked.withBandGain(Channel.RIGHT, 5, -2.0).gainsFor(Channel.LEFT)[5], 1e-9)
 
         val split = linked.unlinked()
-        assertEquals(listOf(low), split.nodesFor(Channel.RIGHT))
-        val edited = split.withNodes(Channel.RIGHT, listOf(high))
-        assertEquals(listOf(low), edited.nodesFor(Channel.LEFT))
-        assertEquals(listOf(high), edited.nodesFor(Channel.RIGHT))
+        assertEquals(3.0, split.gainsFor(Channel.RIGHT)[2], 1e-9)
+        val edited = split.withBandGain(Channel.RIGHT, 7, 4.0)
+        assertEquals(0.0, edited.gainsFor(Channel.LEFT)[7], 1e-9)
+        assertEquals(4.0, edited.gainsFor(Channel.RIGHT)[7], 1e-9)
 
         val joined = edited.relinked()
-        assertEquals(listOf(low), joined.nodesFor(Channel.RIGHT))
+        assertEquals(linked.gainsFor(Channel.LEFT), joined.gainsFor(Channel.RIGHT))
     }
 }

@@ -118,13 +118,27 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun aCorruptedFileIsReplacedByDefaults() = runTest {
+    fun aCorruptedFileIsReplacedByDefaultsAndACopyOfItIsKept() = runTest {
         val file = folder.newFolder().resolve("settings.json")
         file.writeText("{ this is not json")
         val store = SettingsStore.create(file, backgroundScope)
         assertEquals(Settings(), store.settings.first())
         store.update { it.copy(enabled = true) }
         assertTrue(SettingsJson.decode(file.readText()).enabled)
+        val kept = file.resolveSibling("settings.json" + SettingsStore.UNREADABLE_SUFFIX)
+        assertEquals("{ this is not json", kept.readText())
+    }
+
+    @Test
+    fun theCopyOfAnUnreadableFileHoldsOnlyTheLatestOne() = runTest {
+        val dir = folder.newFolder()
+        val file = dir.resolve("settings.json")
+        val kept = dir.resolve("settings.json" + SettingsStore.UNREADABLE_SUFFIX)
+        kept.writeText("an older unreadable file")
+        file.writeText("""{"theme":"PINK"}""")
+        val store = SettingsStore.create(file, backgroundScope)
+        assertEquals(Settings(), store.settings.first())
+        assertEquals("""{"theme":"PINK"}""", kept.readText())
     }
 
     @Test
@@ -133,5 +147,6 @@ class SettingsStoreTest {
         file.writeText("""{"schemaVersion":99,"enabled":true}""")
         val store = SettingsStore.create(file, backgroundScope)
         assertFalse(store.settings.first().enabled)
+        assertTrue(file.resolveSibling("settings.json" + SettingsStore.UNREADABLE_SUFFIX).readText().contains("99"))
     }
 }

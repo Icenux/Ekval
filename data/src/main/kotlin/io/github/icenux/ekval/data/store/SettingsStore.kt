@@ -9,6 +9,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import io.github.icenux.ekval.data.model.Settings
 import io.github.icenux.ekval.data.sync.stampedSince
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +31,8 @@ internal object SettingsSerializer : Serializer<Settings> {
 }
 
 /**
- * Persistent settings. An unreadable file is replaced by defaults instead of crashing the app.
+ * Persistent settings. An unreadable file is replaced by defaults instead of crashing the app; a
+ * copy of it stays next to it as [UNREADABLE_SUFFIX], so that nothing in it is lost for good.
  * Every update stamps the profiles and presets it changes with the time from [clock].
  */
 class SettingsStore internal constructor(
@@ -48,6 +50,9 @@ class SettingsStore internal constructor(
     companion object {
         const val FILE_NAME = "settings.json"
 
+        /** Added to the name of the settings file for the copy of one that could not be read. */
+        const val UNREADABLE_SUFFIX = ".unreadable"
+
         fun create(context: Context, scope: CoroutineScope): SettingsStore =
             create(File(context.filesDir, "datastore/$FILE_NAME"), scope)
 
@@ -55,11 +60,23 @@ class SettingsStore internal constructor(
             SettingsStore(
                 DataStoreFactory.create(
                     serializer = SettingsSerializer,
-                    corruptionHandler = ReplaceFileCorruptionHandler { Settings() },
+                    corruptionHandler = ReplaceFileCorruptionHandler {
+                        keepUnreadable(file)
+                        Settings()
+                    },
                     scope = scope,
                     produceFile = { file }
                 ),
                 clock
             )
+
+        /** Copies [file] beside it before it is replaced, over the copy of an earlier one. */
+        private fun keepUnreadable(file: File) {
+            try {
+                if (file.exists()) file.copyTo(File(file.parentFile, file.name + UNREADABLE_SUFFIX), overwrite = true)
+            } catch (ignored: IOException) {
+                // Without room for the copy the settings still start; only the copy is missing.
+            }
+        }
     }
 }
